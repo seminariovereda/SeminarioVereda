@@ -63,6 +63,7 @@ function renderAulas() {
           ${ehHoje ? '<span class="badge badge-gold" style="margin-left:8px">HOJE</span>' : ''}
           ${passada && !ehHoje ? '<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text2);margin-left:8px">Encerrada</span>' : ''}
         </div>
+        ${modulo && modulo.professor ? `<div class="text-sm" style="color:var(--primary-light);margin-top:2px">🎤 ${modulo.professor}</div>` : ''}
         <div class="text-sm text-muted">${a.hora_inicio} → ${a.hora_fim} &bull; Código: <code style="color:var(--gold)">${a.codigo_dia}</code></div>
       </div>
       <div class="flex gap-2">

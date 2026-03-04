@@ -278,6 +278,7 @@ async function processarCheckin(aluno) {
         <h2 class="checkin-title">Confirmar Presença</h2>
         <p class="checkin-subtitle">${fmtDate(aula.data)} &bull; ${aula.hora_inicio}–${aula.hora_fim}</p>
         ${modulo ? `<div class="badge badge-purple" style="margin-top:6px">${modulo.nome}</div>` : ''}
+        ${modulo && modulo.professor ? `<div class="text-sm" style="margin-top:8px;color:var(--text2)">👨‍🏫 ${modulo.professor}</div>` : ''}
       </div>
       <div style="background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:20px;text-align:center">
         <div style="font-size:0.85rem;color:var(--text2)">Confirmando como</div>
