@@ -1,0 +1,196 @@
+// ============================================================
+// dashboard.js — Dashboard por Turma e por Aluno
+// ============================================================
+
+let _presencas = [];
+
+async function carregarPresencas() {
+    try {
+        const txt = await ghRawGet('presencas.csv');
+        _presencas = parseCsv(txt);
+    } catch { _presencas = []; }
+    return _presencas;
+}
+
+// ---- Dashboard Turma ----
+
+async function renderDashTurma() {
+    const el = document.getElementById('dash-turma-content');
+    if (!el) return;
+    el.innerHTML = `<div class="text-center text-muted" style="padding:40px">⏳ Carregando dados...</div>`;
+
+    await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas()]);
+
+    const hoje = new Date().toISOString().slice(0, 10);
+    const aulasRealizadas = _aulas.filter(a => a.data <= hoje);
+    const totalAulas = aulasRealizadas.length;
+    const totalAlunos = _alunos.length;
+    const totalPresCont = _presencas.length;
+    const presMedia = totalAulas > 0 && totalAlunos > 0
+        ? ((totalPresCont / (totalAulas * totalAlunos)) * 100).toFixed(1)
+        : 0;
+
+    // Frequência por aluno (ranking)
+    const freqAluno = _alunos.map(a => {
+        const pres = _presencas.filter(p => p.aluno_id === a.id).length;
+        return { ...a, pres, pct: totalAulas > 0 ? ((pres / totalAulas) * 100).toFixed(1) : 0 };
+    }).sort((a, b) => b.pres - a.pres);
+
+    // Presenças por mês
+    const porMes = {};
+    _presencas.forEach(p => {
+        const mes = p.data_aula ? p.data_aula.slice(0, 7) : 'N/A';
+        porMes[mes] = (porMes[mes] || 0) + 1;
+    });
+    const mesesLabels = Object.keys(porMes).sort();
+    const mesesData = mesesLabels.map(m => porMes[m]);
+
+    el.innerHTML = `
+    <div class="grid-4 mb-4">
+      <div class="stat-card"><div class="stat-number">${totalAlunos}</div><div class="stat-label">Alunos</div></div>
+      <div class="stat-card"><div class="stat-number">${totalAulas}</div><div class="stat-label">Aulas realizadas</div></div>
+      <div class="stat-card"><div class="stat-number">${totalPresCont}</div><div class="stat-label">Presenças totais</div></div>
+      <div class="stat-card"><div class="stat-number">${presMedia}%</div><div class="stat-label">Freq. média</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px;font-size:1rem">📊 Presenças por Mês</div>
+        <div class="chart-wrap"><canvas id="chart-mes"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px;font-size:1rem">🏆 Ranking de Frequência</div>
+        <div style="max-height:260px;overflow-y:auto">
+          ${freqAluno.map((a, i) => `
+            <div class="flex flex-center justify-between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+              <div class="flex flex-center gap-2">
+                <span style="color:var(--text2);font-size:0.8rem;min-width:20px">${i + 1}.</span>
+                ${avatarHtml(a.nome, a.foto_url, 30)}
+                <span style="font-size:0.88rem">${a.nome}</span>
+              </div>
+              <div class="flex flex-center gap-2">
+                <span class="badge ${parseFloat(a.pct) >= 75 ? 'badge-green' : parseFloat(a.pct) >= 50 ? 'badge-gold' : 'badge-red'}">${a.pct}%</span>
+                <button class="btn btn-outline btn-sm" onclick="navigate('dash-aluno','${a.id}')">👤</button>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+    // Chart
+    requestAnimationFrame(() => {
+        const ctx = document.getElementById('chart-mes');
+        if (ctx && window.Chart) {
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: mesesLabels.map(m => {
+                        const [y, mo] = m.split('-');
+                        const nomes = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+                        return `${nomes[parseInt(mo)]}/${y.slice(2)}`;
+                    }),
+                    datasets: [{
+                        label: 'Presenças', data: mesesData,
+                        backgroundColor: 'rgba(124,92,252,0.6)', borderColor: 'rgba(124,92,252,1)', borderWidth: 2, borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#9096b0' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { ticks: { color: '#9096b0' }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+                    }
+                }
+            });
+        }
+    });
+}
+
+// ---- Dashboard Aluno ----
+
+async function renderDashAluno(alunoId) {
+    const el = document.getElementById('dash-aluno-content');
+    if (!el) return;
+    el.innerHTML = `<div class="text-center text-muted" style="padding:40px">⏳ Carregando...</div>`;
+
+    await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas()]);
+
+    const aluno = _alunos.find(a => a.id === alunoId);
+    if (!aluno) { el.innerHTML = '<div class="text-center">Aluno não encontrado.</div>'; return; }
+
+    const hoje = new Date().toISOString().slice(0, 10);
+    const aulasRealizadas = _aulas.filter(a => a.data <= hoje);
+    const minhasPresencas = _presencas.filter(p => p.aluno_id === alunoId);
+    const pct = aulasRealizadas.length > 0
+        ? ((minhasPresencas.length / aulasRealizadas.length) * 100).toFixed(1) : 0;
+
+    // Por módulo
+    const porModulo = {};
+    aulasRealizadas.forEach(a => {
+        const mid = a.modulo_id || '_sem';
+        if (!porModulo[mid]) porModulo[mid] = { total: 0, pres: 0 };
+        porModulo[mid].total++;
+        if (minhasPresencas.find(p => p.data_aula === a.data)) porModulo[mid].pres++;
+    });
+
+    const ringColor = parseFloat(pct) >= 75 ? '#22c55e' : parseFloat(pct) >= 50 ? '#f5c518' : '#ff4d6d';
+
+    el.innerHTML = `
+    <div class="aluno-card-big">
+      <div class="aluno-avatar-big">${aluno.foto_url
+            ? `<img src="${aluno.foto_url}" style="width:72px;height:72px;border-radius:50%;object-fit:cover" onerror="this.remove()">`
+            : initials(aluno.nome)}</div>
+      <div style="flex:1">
+        <div style="font-size:1.3rem;font-weight:800">${aluno.nome}</div>
+        <div class="text-sm text-muted">${aluno.email || ''} &bull; ${aluno.bairro || ''}</div>
+        <div class="flex gap-2" style="margin-top:8px">
+          <span class="badge ${aluno.adimplente === 'sim' ? 'badge-green' : 'badge-red'}">${aluno.adimplente === 'sim' ? '✅ Adimplente' : '❌ Inadimplente'}</span>
+          <span class="badge badge-purple">📞 ${aluno.telefone || '—'}</span>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2 mb-4">
+      <div class="card" style="display:flex;align-items:center;gap:24px">
+        <svg width="86" height="86" viewBox="0 0 86 86">
+          <circle cx="43" cy="43" r="38" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
+          <circle cx="43" cy="43" r="38" fill="none" stroke="${ringColor}" stroke-width="8"
+            stroke-dasharray="${2 * Math.PI * 38}" stroke-dashoffset="${2 * Math.PI * 38 * (1 - parseFloat(pct) / 100)}"
+            stroke-linecap="round" transform="rotate(-90 43 43)"/>
+          <text x="43" y="47" text-anchor="middle" fill="${ringColor}" font-size="16" font-weight="800" font-family="Inter">${pct}%</text>
+        </svg>
+        <div>
+          <div style="font-size:1.1rem;font-weight:700">Frequência</div>
+          <div class="text-sm text-muted">${minhasPresencas.length} de ${aulasRealizadas.length} aulas</div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:1.1rem;font-weight:700;margin-bottom:12px">📚 Por Módulo</div>
+        ${Object.entries(porModulo).map(([mid, v]) => {
+                const mod = mid === '_sem' ? { nome: 'Sem módulo' } : (_modulos.find(m => m.id === mid) || { nome: mid });
+                const mpct = v.total > 0 ? ((v.pres / v.total) * 100).toFixed(0) : 0;
+                return `<div style="margin-bottom:10px">
+            <div class="flex justify-between text-sm"><span>${mod.nome}</span><span style="color:var(--primary-light)">${mpct}%</span></div>
+            <div style="background:rgba(255,255,255,0.07);border-radius:4px;height:6px;margin-top:4px">
+              <div style="background:var(--primary);height:6px;border-radius:4px;width:${mpct}%;transition:width 0.5s"></div>
+            </div>
+          </div>`;
+            }).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="font-size:1rem;margin-bottom:14px">🎫 Histórico de Presenças</div>
+      ${minhasPresencas.length === 0
+            ? '<div class="text-center text-muted" style="padding:20px">Nenhuma presença registrada.</div>'
+            : `<div class="table-wrap"><table>
+            <thead><tr><th>Data</th><th>Hora</th><th>Ticket</th><th>Módulo</th></tr></thead>
+            <tbody>${minhasPresencas.sort((a, b) => b.data_aula.localeCompare(a.data_aula)).map(p => {
+                const mod = _modulos.find(m => m.id === p.modulo_id);
+                return `<tr>
+                <td>${fmtDate(p.data_aula)}</td>
+                <td>${p.hora_confirmacao}</td>
+                <td><code style="color:var(--gold);letter-spacing:3px">${p.ticket_codigo}</code></td>
+                <td>${mod ? mod.nome : '—'}</td>
+              </tr>`;
+            }).join('')}</tbody>
+           </table></div>`}
+    </div>`;
+}

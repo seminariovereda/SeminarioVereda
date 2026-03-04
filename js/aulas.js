@@ -1,0 +1,185 @@
+// ============================================================
+// aulas.js — Calendário de aulas + geração de links
+// ============================================================
+
+const AULAS_HEADERS = ['id', 'data', 'hora_inicio', 'hora_fim', 'modulo_id', 'codigo_dia', 'link_checkin'];
+
+let _aulas = [];
+let _aulasEditId = null;
+
+async function carregarAulas() {
+    try {
+        const txt = await ghRawGet('aulas.csv');
+        _aulas = parseCsv(txt);
+    } catch { _aulas = []; }
+    return _aulas;
+}
+
+async function salvarAulas() {
+    const csv = serializeCsv(AULAS_HEADERS, _aulas);
+    await ghWriteFile('aulas.csv', csv, 'Atualização de aulas');
+}
+
+function gerarCodigoDia() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+}
+
+function getLinkCheckin(aulaId, codigo) {
+    const base = getPageBase();
+    return `${base}/index.html#checkin?aula=${aulaId}&codigo=${codigo}`;
+}
+
+function renderAulas() {
+    const el = document.getElementById('aulas-lista');
+    if (!el) return;
+    const sorted = [..._aulas].sort((a, b) => a.data.localeCompare(b.data));
+    const hoje = new Date().toISOString().slice(0, 10);
+
+    if (sorted.length === 0) {
+        el.innerHTML = `<div class="text-center text-muted" style="padding:40px">
+      Nenhuma aula cadastrada. Use "Gerar Calendário" para criar automaticamente.
+    </div>`;
+        return;
+    }
+
+    el.innerHTML = sorted.map(a => {
+        const modulo = _modulos.find(m => m.id === a.modulo_id);
+        const passada = a.data < hoje;
+        const ehHoje = a.data === hoje;
+        const [, mes, dia] = a.data.split('-');
+        const meses = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        const link = getLinkCheckin(a.id, a.codigo_dia);
+
+        return `
+    <div class="aula-item" style="${ehHoje ? 'border-left:3px solid var(--gold);padding-left:12px' : ''}">
+      <div class="aula-date">
+        <div class="aula-date-day">${dia}</div>
+        <div class="aula-date-mon">${meses[parseInt(mes)] || mes}</div>
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:600;${passada ? 'color:var(--text2)' : ''}">
+          ${ehHoje ? '🔴 ' : ''}${modulo ? modulo.nome : 'Sem módulo'}
+          ${ehHoje ? '<span class="badge badge-gold" style="margin-left:8px">HOJE</span>' : ''}
+          ${passada && !ehHoje ? '<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text2);margin-left:8px">Encerrada</span>' : ''}
+        </div>
+        <div class="text-sm text-muted">${a.hora_inicio} → ${a.hora_fim} &bull; Código: <code style="color:var(--gold)">${a.codigo_dia}</code></div>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar para WhatsApp">🟢</button>
+        <button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copiado!','success'))" title="Copiar link">📋</button>
+        <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
+      </div>
+    </div>`;
+    }).join('');
+}
+
+function aulaEnviarWpp(link, data) {
+    const fData = fmtDate(data);
+    const msg = encodeURIComponent(`📚 *Seminário Veredas*\nAula de ${fData}\nRegistre sua presença agora:\n${link}`);
+    window.open(`https://wa.me/?text=${msg}`, '_blank');
+}
+
+async function gerarCalendarioAuto() {
+    const cfg = getConfig();
+    if (!cfg.cursoInicio) { toast('Configure a data de início do curso.', 'warn'); return; }
+    if (!confirm('Isso irá gerar aulas para todas as terças dos próximos 2 anos. Continuar?')) return;
+
+    const tStatus = document.getElementById('btn-gerar-cal');
+    if (tStatus) { tStatus.disabled = true; tStatus.textContent = 'Gerando...'; }
+
+    const datas = gerarTercas(cfg.cursoInicio, 24);
+    // não duplicar datas já existentes
+    const existentes = new Set(_aulas.map(a => a.data));
+    let adicionadas = 0;
+    for (const d of datas) {
+        if (!existentes.has(d)) {
+            const id = genId();
+            const codigo = gerarCodigoDia();
+            _aulas.push({
+                id, data: d, hora_inicio: '19:30', hora_fim: '21:00',
+                modulo_id: '', codigo_dia: codigo,
+                link_checkin: getLinkCheckin(id, codigo)
+            });
+            adicionadas++;
+        }
+    }
+    try {
+        await salvarAulas();
+        toast(`${adicionadas} aulas geradas! 🎉`, 'success');
+        renderAulas();
+    } catch (e) {
+        toast('Erro: ' + e.message, 'error');
+    } finally {
+        if (tStatus) { tStatus.disabled = false; tStatus.textContent = '📅 Gerar Calendário'; }
+    }
+}
+
+function aulaEditar(id) {
+    const a = _aulas.find(x => x.id === id);
+    if (!a) return;
+    _aulasEditId = id;
+    const f = document.getElementById('form-aula');
+    f.data.value = a.data;
+    f.hora_inicio.value = a.hora_inicio || '19:30';
+    f.hora_fim.value = a.hora_fim || '21:00';
+    f.modulo_id.value = a.modulo_id || '';
+    // preenche select de módulos
+    preencherSelectModulos('form-aula-modulo');
+    document.getElementById('modal-aula-title').textContent = 'Editar Aula';
+    document.getElementById('modal-aula').classList.add('open');
+}
+
+async function aulaExcluir(id) {
+    if (!confirm('Excluir esta aula?')) return;
+    _aulas = _aulas.filter(a => a.id !== id);
+    try { await salvarAulas(); toast('Aula excluída.', 'success'); renderAulas(); }
+    catch (e) { toast('Erro: ' + e.message, 'error'); }
+}
+
+function aulaNovo() {
+    _aulasEditId = null;
+    document.getElementById('form-aula').reset();
+    preencherSelectModulos('form-aula-modulo');
+    document.getElementById('modal-aula-title').textContent = 'Nova Aula';
+    document.getElementById('modal-aula').classList.add('open');
+}
+
+function preencherSelectModulos(selectId) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    sel.innerHTML = `<option value="">— Sem módulo —</option>` +
+        _modulos.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+    if (_aulasEditId) {
+        const a = _aulas.find(x => x.id === _aulasEditId);
+        if (a) sel.value = a.modulo_id;
+    }
+}
+
+async function aulaSalvarForm(e) {
+    e.preventDefault();
+    const f = document.getElementById('form-aula');
+    const btn = f.querySelector('[type=submit]');
+    btn.disabled = true;
+    try {
+        const modulo_id = document.getElementById('form-aula-modulo').value;
+        if (_aulasEditId) {
+            const idx = _aulas.findIndex(a => a.id === _aulasEditId);
+            if (idx >= 0) {
+                _aulas[idx] = { ..._aulas[idx], data: f.data.value, hora_inicio: f.hora_inicio.value, hora_fim: f.hora_fim.value, modulo_id };
+                _aulas[idx].link_checkin = getLinkCheckin(_aulas[idx].id, _aulas[idx].codigo_dia);
+            }
+        } else {
+            const id = genId();
+            const codigo = gerarCodigoDia();
+            _aulas.push({ id, data: f.data.value, hora_inicio: f.hora_inicio.value, hora_fim: f.hora_fim.value, modulo_id, codigo_dia: codigo, link_checkin: getLinkCheckin(id, codigo) });
+        }
+        await salvarAulas();
+        toast('Aula salva!', 'success');
+        document.getElementById('modal-aula').classList.remove('open');
+        renderAulas();
+    } catch (err) {
+        toast('Erro: ' + err.message, 'error');
+    } finally { btn.disabled = false; }
+}

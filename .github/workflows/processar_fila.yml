@@ -1,0 +1,96 @@
+name: Processar Fila de Presenças
+
+on:
+    push:
+        paths:
+            - "presencas_fila.csv"
+    schedule:
+        - cron: "*/5 * * * *" # A cada 5 minutos
+    workflow_dispatch:
+
+jobs:
+    processar:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+              with:
+                  token: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Processar fila e consolidar presenças
+              run: |
+                  python3 << 'EOF'
+                  import csv, os, io
+
+                  FILA = 'presencas_fila.csv'
+                  PRES = 'presencas.csv'
+                  PRES_HEADERS = ['id','aluno_id','data_aula','hora_confirmacao','ticket_codigo','modulo_id']
+
+                  # Lê fila
+                  fila = []
+                  if os.path.exists(FILA):
+                      with open(FILA, newline='', encoding='utf-8') as f:
+                          reader = csv.DictReader(f)
+                          for row in reader:
+                              fila.append(row)
+
+                  if not fila:
+                      print("Fila vazia, nada a fazer.")
+                      exit(0)
+
+                  print(f"Processando {len(fila)} registros da fila...")
+
+                  # Lê presenças existentes
+                  presencas = []
+                  if os.path.exists(PRES):
+                      with open(PRES, newline='', encoding='utf-8') as f:
+                          reader = csv.DictReader(f)
+                          for row in reader:
+                              presencas.append(row)
+
+                  # Conjunto de duplicatas (aluno_id + data_aula)
+                  existentes = set((p['aluno_id'], p['data_aula']) for p in presencas)
+
+                  import time
+                  novos = 0
+                  for item in fila:
+                      chave = (item.get('aluno_id',''), item.get('data_aula',''))
+                      if chave not in existentes:
+                          novo_id = hex(int(time.time() * 1000))[2:] + hex(hash(str(item)))[2:8]
+                          presencas.append({
+                              'id': novo_id,
+                              'aluno_id': item.get('aluno_id',''),
+                              'data_aula': item.get('data_aula',''),
+                              'hora_confirmacao': item.get('hora_confirmacao',''),
+                              'ticket_codigo': item.get('ticket_codigo',''),
+                              'modulo_id': item.get('modulo_id','')
+                          })
+                          existentes.add(chave)
+                          novos += 1
+                      else:
+                          print(f"  Duplicata ignorada: {chave}")
+
+                  # Grava presencas.csv atualizado
+                  with open(PRES, 'w', newline='', encoding='utf-8') as f:
+                      writer = csv.DictWriter(f, fieldnames=PRES_HEADERS)
+                      writer.writeheader()
+                      writer.writerows(presencas)
+
+                  # Limpa fila (mantém apenas cabeçalho)
+                  with open(FILA, 'w', encoding='utf-8') as f:
+                      f.write('aluno_id,data_aula,hora_confirmacao,ticket_codigo,timestamp\n')
+
+                  print(f"✅ {novos} novos registros consolidados. Fila limpa.")
+                  EOF
+
+            - name: Commit resultados
+              run: |
+                  git config user.name "SV Bot"
+                  git config user.email "sv-bot@noreply"
+                  git add presencas.csv presencas_fila.csv
+                  if ! git diff --cached --quiet; then
+                    git commit -m "auto: consolida presenças $(date -u '+%Y-%m-%d %H:%M')"
+                    git push
+                  else
+                    echo "Nada a commitar."
+                  fi

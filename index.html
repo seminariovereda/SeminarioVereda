@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seminário Veredas</title>
+    <meta name="description"
+        content="Sistema de presença do Seminário Veredas. Confirme sua presença e acompanhe sua frequência.">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+
+<body>
+    <div id="app">
+
+        <!-- ==================== NAVBAR (Admin) ==================== -->
+        <nav id="nav-bar" style="display:none">
+            <div class="nav-brand">🕊️ Seminário Veredas</div>
+            <div class="nav-links">
+                <button class="nav-btn" data-page="alunos" onclick="navigate('alunos')">👥 Alunos</button>
+                <button class="nav-btn" data-page="modulos" onclick="navigate('modulos')">📚 Módulos</button>
+                <button class="nav-btn" data-page="aulas" onclick="navigate('aulas')">📅 Aulas</button>
+                <button class="nav-btn" data-page="dash-turma" onclick="navigate('dash-turma')">📊 Dashboard</button>
+                <button class="nav-btn" data-page="admins" onclick="navigate('admins')">🔐 Admins</button>
+            </div>
+            <div class="flex flex-center gap-2">
+                <span class="text-sm text-muted" id="nav-admin-nome"></span>
+                <button class="btn btn-outline btn-sm" onclick="doLogout()">🚪 Sair</button>
+            </div>
+        </nav>
+
+        <!-- Toast -->
+        <div id="toast"></div>
+
+        <!-- ==================== SETUP (Primeira vez) ==================== -->
+        <div id="page-setup" class="page"
+            style="display:none;align-items:center;justify-content:center;min-height:100vh;padding:24px;flex-direction:column">
+            <div style="text-align:center;margin-bottom:28px">
+                <div style="font-size:3.5rem;animation:pulse 2s infinite">🕊️</div>
+                <h1
+                    style="font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#9d80ff,#f5c518);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-top:8px">
+                    Seminário Veredas</h1>
+                <p style="color:var(--text2);margin-top:4px">Configuração Inicial do Sistema</p>
+            </div>
+            <div class="setup-card" style="max-width:480px;width:100%">
+                <form id="form-setup" onsubmit="salvarSetup(event)">
+                    <div class="form-group">
+                        <label>GitHub Personal Access Token (PAT) *</label>
+                        <input name="sv_token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxx" required
+                            autocomplete="off">
+                        <div class="text-sm text-muted" style="margin-top:6px">
+                            Repositório: <strong>currentneworld-tech/SeminarioVeredas</strong><br>
+                            Gere o token em: <a href="https://github.com/settings/tokens" target="_blank"
+                                style="color:var(--primary-light)">github.com/settings/tokens</a> — permissão: <code
+                                style="color:var(--gold)">repo</code>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Data de início do curso *</label>
+                        <input name="sv_inicio" type="date" required>
+                        <div class="text-sm text-muted" style="margin-top:4px">A data da primeira aula (o sistema gerará
+                            as terças automaticamente)</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">🚀 Salvar e
+                        Conectar</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== LOGIN ADMIN ==================== -->
+        <div id="page-login" class="page"
+            style="display:none;align-items:center;justify-content:center;min-height:100vh;padding:24px">
+            <div class="setup-card" style="max-width:400px;width:100%">
+                <div style="text-align:center;margin-bottom:28px">
+                    <div style="font-size:3rem">🔐</div>
+                    <h2 style="font-size:1.4rem;font-weight:800;margin-top:10px">Área Administrativa</h2>
+                    <p class="text-sm text-muted" style="margin-top:4px">Seminário Veredas</p>
+                </div>
+                <form onsubmit="doLogin(event)">
+                    <div class="form-group">
+                        <label>Telefone</label>
+                        <input type="tel" id="login-tel" placeholder="(99) 99999-9999" autocomplete="tel" autofocus
+                            inputmode="tel">
+                    </div>
+                    <div class="form-group">
+                        <label>Senha</label>
+                        <input type="password" id="login-pw" placeholder="••••••••" autocomplete="current-password">
+                    </div>
+                    <button type="submit" id="btn-login" class="btn btn-primary w-full"
+                        style="margin-top:8px">Entrar</button>
+                </form>
+                <div style="text-align:center;margin-top:20px">
+                    <a href="#portal" style="color:var(--primary-light);font-size:0.85rem;text-decoration:none">
+                        Sou aluno → Acessar minha frequência
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PORTAL ALUNO (público) ==================== -->
+        <div id="page-portal" class="page"
+            style="display:none;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;padding:24px;padding-top:48px;background:radial-gradient(ellipse at top,rgba(124,92,252,0.15) 0%,transparent 60%)">
+            <div
+                style="max-width:500px;width:100%;background:var(--card);border:1px solid rgba(124,92,252,0.25);border-radius:20px;padding:32px;box-shadow:var(--glow),var(--shadow);animation:fadeUp 0.5s ease">
+                <div id="portal-content">
+                    <div class="text-center text-muted">Carregando...</div>
+                </div>
+            </div>
+            <p class="text-sm text-muted" style="margin-top:20px;text-align:center">
+                É administrador? <a href="." style="color:var(--primary-light);text-decoration:none">Acesse o painel</a>
+            </p>
+        </div>
+
+        <!-- ==================== ALUNOS ==================== -->
+        <div id="page-alunos" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">👥 <span>Alunos</span>
+                        <small id="alunos-count"
+                            style="font-size:0.78rem;color:var(--text2);background:var(--card);padding:3px 10px;border-radius:99px;margin-left:8px"></small>
+                    </h2>
+                    <button class="btn btn-primary" onclick="alunoNovoForm()">+ Novo Aluno</button>
+                </div>
+                <div class="search-bar">
+                    <input type="search" id="alunos-search" placeholder="🔍 Buscar por nome, e-mail ou bairro..."
+                        oninput="renderAlunos(this.value)">
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Aluno</th>
+                                <th>Telefone</th>
+                                <th>E-mail</th>
+                                <th>Gênero</th>
+                                <th>Situação</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alunos-tbody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted" style="padding:32px">Carregando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MÓDULOS ==================== -->
+        <div id="page-modulos" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">📚 <span>Módulos e Disciplinas</span></h2>
+                    <button class="btn btn-primary" onclick="moduloNovoForm()">+ Novo Módulo</button>
+                </div>
+                <div id="modulos-grid" class="grid-3">
+                    <div class="text-center text-muted" style="padding:40px;grid-column:1/-1">Carregando...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== AULAS ==================== -->
+        <div id="page-aulas" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">📅 <span>Calendário de Aulas</span></h2>
+                    <div class="flex gap-2">
+                        <button class="btn btn-outline" id="btn-gerar-cal" onclick="gerarCalendarioAuto()">📅 Gerar
+                            Calendário</button>
+                        <button class="btn btn-primary" onclick="aulaNovo()">+ Nova Aula</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="text-sm text-muted" style="margin-bottom:16px">
+                        💡 Clique em 🟢 para gerar a mensagem do WhatsApp com o link de check-in de cada aula.
+                    </div>
+                    <div id="aulas-lista">
+                        <div class="text-center text-muted" style="padding:32px">Carregando...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DASHBOARD TURMA ==================== -->
+        <div id="page-dash-turma" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">📊 <span>Dashboard da Turma</span></h2>
+                    <button class="btn btn-outline" onclick="renderDashTurma()">🔄 Atualizar</button>
+                </div>
+                <div id="dash-turma-content">
+                    <div class="text-center text-muted" style="padding:40px">Clique em Dashboard no menu.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== DASHBOARD ALUNO ==================== -->
+        <div id="page-dash-aluno" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">👤 <span>Dashboard do Aluno</span></h2>
+                    <button class="btn btn-outline" onclick="navigate('alunos')">← Voltar</button>
+                </div>
+                <div id="dash-aluno-content">
+                    <div class="text-center text-muted" style="padding:40px">Selecione um aluno.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== ADMINS ==================== -->
+        <div id="page-admins" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">🔐 <span>Administradores</span></h2>
+                </div>
+                <div class="card" style="margin-bottom:20px">
+                    <p class="text-sm text-muted">O sistema suporta até 3 administradores. Defina o nome, telefone e
+                        senha de cada um. O login é feito com telefone + senha.</p>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Telefone</th>
+                                <th>Senha</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admins-tbody">
+                            <tr>
+                                <td colspan="4" class="text-center text-muted" style="padding:24px">Carregando...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: ALUNO ==================== -->
+        <div id="modal-aluno" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+            <div class="modal">
+                <button class="modal-close"
+                    onclick="document.getElementById('modal-aluno').classList.remove('open')">✕</button>
+                <div class="modal-title" id="modal-aluno-title">Novo Aluno</div>
+                <form id="form-aluno" onsubmit="alunoSalvarForm(event)">
+                    <div class="form-group"><label>Nome completo *</label><input name="nome" placeholder="Nome do aluno"
+                            required></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Telefone</label><input name="telefone" type="tel"
+                                placeholder="(99) 99999-9999"></div>
+                        <div class="form-group"><label>Gênero</label>
+                            <select name="genero">
+                                <option value="M">Masculino</option>
+                                <option value="F">Feminino</option>
+                                <option value="O">Outro</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group"><label>E-mail *</label><input name="email" type="email"
+                            placeholder="aluno@email.com" required></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Bairro</label><input name="bairro" placeholder="Bairro"></div>
+                        <div class="form-group"><label>Adimplente</label>
+                            <select name="adimplente">
+                                <option value="sim">✅ Adimplente</option>
+                                <option value="nao">❌ Inadimplente</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group"><label>URL da Foto (opcional)</label><input name="foto_url" type="url"
+                            placeholder="https://..."></div>
+                    <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">Salvar Aluno</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: MÓDULO ==================== -->
+        <div id="modal-modulo" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+            <div class="modal">
+                <button class="modal-close"
+                    onclick="document.getElementById('modal-modulo').classList.remove('open')">✕</button>
+                <div class="modal-title" id="modal-modulo-title">Novo Módulo</div>
+                <form id="form-modulo" onsubmit="moduloSalvarForm(event)">
+                    <div class="form-group"><label>Nome do módulo *</label><input name="nome"
+                            placeholder="Ex: Hermenêutica Bíblica" required></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Professor *</label><input name="professor"
+                                placeholder="Nome do professor" required></div>
+                        <div class="form-group"><label>Carga horária (h)</label><input name="carga_horaria"
+                                type="number" placeholder="40"></div>
+                    </div>
+                    <div class="form-group"><label>Foto do professor (URL)</label><input name="foto_prof_url" type="url"
+                            placeholder="https://..."></div>
+                    <div class="form-group"><label>Descrição / Ementa</label><textarea name="descricao" rows="3"
+                            placeholder="Conteúdo do módulo..."></textarea></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Data início</label><input name="data_inicio" type="date"></div>
+                        <div class="form-group"><label>Data fim</label><input name="data_fim" type="date"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">Salvar Módulo</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: AULA ==================== -->
+        <div id="modal-aula" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+            <div class="modal">
+                <button class="modal-close"
+                    onclick="document.getElementById('modal-aula').classList.remove('open')">✕</button>
+                <div class="modal-title" id="modal-aula-title">Nova Aula</div>
+                <form id="form-aula" onsubmit="aulaSalvarForm(event)">
+                    <div class="form-group"><label>Data *</label><input name="data" type="date" required></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Início</label><input name="hora_inicio" type="time"
+                                value="19:30"></div>
+                        <div class="form-group"><label>Término</label><input name="hora_fim" type="time" value="21:00">
+                        </div>
+                    </div>
+                    <div class="form-group"><label>Módulo</label><select id="form-aula-modulo">
+                            <option value="">— Sem módulo —</option>
+                        </select></div>
+                    <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">Salvar Aula</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: ADMIN ==================== -->
+        <div id="modal-admin" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+            <div class="modal">
+                <button class="modal-close"
+                    onclick="document.getElementById('modal-admin').classList.remove('open')">✕</button>
+                <div class="modal-title">Editar Administrador</div>
+                <form id="form-admin" onsubmit="salvarAdmin(event)">
+                    <input type="hidden" name="admin_id" id="admin_id" value="">
+                    <div class="form-group"><label>Nome *</label><input id="admin_nome" name="admin_nome"
+                            placeholder="Nome do administrador" required></div>
+                    <div class="form-group"><label>Telefone (login) *</label><input id="admin_tel" name="admin_tel"
+                            type="tel" placeholder="(99) 99999-9999" required inputmode="tel"></div>
+                    <hr class="divider">
+                    <div class="text-sm text-muted" style="margin-bottom:12px">Deixe em branco para manter a senha atual
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Nova Senha</label><input id="admin_senha" name="admin_senha"
+                                type="password" placeholder="••••••••"></div>
+                        <div class="form-group"><label>Confirmar Senha</label><input id="admin_senha2"
+                                name="admin_senha2" type="password" placeholder="••••••••"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">Salvar
+                        Administrador</button>
+                </form>
+            </div>
+        </div>
+
+    </div><!-- #app -->
+
+    <!-- Scripts (ordem de dependência) -->
+    <script src="js/config.js"></script>
+    <script src="js/github.js"></script>
+    <script src="js/csv.js"></script>
+    <script src="js/admin-auth.js"></script>
+    <script src="js/alunos.js"></script>
+    <script src="js/modulos.js"></script>
+    <script src="js/aulas.js"></script>
+    <script src="js/checkin.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/app.js"></script>
+
+    <script>
+        // Ativa classes display corretas (as pages usam display:none no CSS)
+        document.querySelectorAll('.page').forEach(p => {
+            p.style.display = p.classList.contains('active') ? '' : 'none';
+        });
+        // Observer para manter display correto ao navegar
+        const pageObs = new MutationObserver(() => {
+            document.querySelectorAll('.page').forEach(p => {
+                p.style.display = p.classList.contains('active') ? '' : 'none';
+            });
+        });
+        document.querySelectorAll('.page').forEach(p => pageObs.observe(p, { attributes: true, attributeFilter: ['class'] }));
+    </script>
+
+</body>
+
+</html>

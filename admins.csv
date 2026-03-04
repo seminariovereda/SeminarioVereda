@@ -1,0 +1,4 @@
+id,nome,telefone,senha_hash,nivel
+adm001,Administrador 1,,, 
+adm002,Administrador 2,,,
+adm003,Administrador 3,,,
