@@ -63,7 +63,7 @@ async function ghWriteFile(path, content, message, maxRetries = 5) {
     for (let i = 0; i < maxRetries; i++) {
         const { sha } = await ghReadFile(path);
         const body = {
-            message,
+            message: message + ' [skip ci]',
             content: btoa(unescape(encodeURIComponent(content))),
             ...(sha ? { sha } : {})
         };
@@ -95,7 +95,7 @@ async function ghAppendCsvLine(path, line) {
             ? content + line + '\n'
             : content + '\n' + line + '\n';
         const body = {
-            message: `presença: ${line.split(',')[0]} ${new Date().toISOString()}`,
+            message: `presença: ${line.split(',')[0]} ${new Date().toISOString()} [skip ci]`,
             content: btoa(unescape(encodeURIComponent(updated))),
             ...(sha ? { sha } : {})
         };
