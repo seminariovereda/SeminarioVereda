@@ -18,7 +18,14 @@ async function ghReadFile(path) {
     const res = await fetch(url, { headers: getHeaders('json'), cache: 'no-store' });
     if (!res.ok) throw new Error(`Erro ao conectar ao GitHub (${res.status})`);
 
-    const files = await res.json();
+    let files = [];
+    try {
+        files = await res.json();
+        if (!Array.isArray(files)) files = [];
+    } catch (e) {
+        console.warn("Resposta não-JSON na raiz do repositório", e);
+    }
+
     const fileInfo = files.find(f => f.path === path);
 
     const sha = fileInfo ? fileInfo.sha : null;
@@ -52,19 +59,26 @@ async function ghWriteFile(path, content, message, maxRetries = 2) {
             ...(sha ? { sha } : {})
         };
 
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${path}`, {
+        // Usa ?_req=put para evitar que proxies transparentes retornem o cache do GET (CSV) para a requisição PUT
+        const urlReq = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${path}?_req=put&t=${Date.now()}`;
+        const res = await fetch(urlReq, {
             method: 'PUT',
             headers: { ...getHeaders('json'), 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
         });
 
-        if (res.ok) return await res.json();
+        if (res.ok) {
+            try { return await res.json(); } catch (e) { return true; } // Ignora erro de JSON se o status for OK
+        }
+
         if (res.status === 409) {
             await new Promise(r => setTimeout(r, 1000));
             continue;
         }
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Erro ao gravar');
+
+        let errMessage = 'Erro ao gravar';
+        try { const errObj = await res.json(); errMessage = errObj.message || errMessage; } catch (e) { }
+        throw new Error(errMessage);
     }
 }
 
