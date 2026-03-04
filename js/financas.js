@@ -172,12 +172,28 @@ async function finConfirmarPagamento(alunoId, nomeAluno, mesRef) {
     if (!confirm(`Confirmar pagamento de R$ ${VALOR_MENSALIDADE},00 de ${nomeAluno} referente a ${finFormatMes(mesRef)}?`)) return;
 
     try {
-        const admin = getAdminLogado ? getAdminLogado() : {};
+        const admin = getAdminSession() || {};
         const novoId = 'pag' + genId();
         const hoje = new Date().toISOString().slice(0, 10);
         const linha = `${novoId},${alunoId},${mesRef},${VALOR_MENSALIDADE},${hoje},${admin.nome || 'Admin'}`;
 
-        await ghAppendCsvLine('pagamentos.csv', linha);
+        // Garante que o arquivo já existe com cabeçalho antes de annexar
+        try {
+            const { content } = await ghReadFile('pagamentos.csv');
+            if (!content || content.trim() === '' || !content.startsWith('id,')) {
+                // Arquivo vazio ou corrompido: reescreve do zero
+                await ghWriteFile('pagamentos.csv',
+                    PAGAMENTOS_HEADERS.join(',') + '\n' + linha + '\n',
+                    `Init pagamentos: ${nomeAluno} ${mesRef}`);
+            } else {
+                await ghAppendCsvLine('pagamentos.csv', linha);
+            }
+        } catch {
+            // arquivo não existe ainda
+            await ghWriteFile('pagamentos.csv',
+                PAGAMENTOS_HEADERS.join(',') + '\n' + linha + '\n',
+                `Init pagamentos: ${nomeAluno} ${mesRef}`);
+        }
 
         toast(`✅ Pagamento de ${nomeAluno} confirmado!`, 'success');
         await finCarregar();
