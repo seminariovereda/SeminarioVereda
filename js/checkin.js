@@ -75,9 +75,6 @@ async function acessarPortal(modo) {
       await processarCheckin(aluno);
     } else {
       await renderFrequenciaAluno(aluno);
-      // Se hoje tem aula, mostra botão de check-in também
-      const aulaHoje = await getAulaHoje();
-      if (aulaHoje) renderBotaoCheckinHoje(aulaHoje, aluno);
     }
   } catch (e) {
     toast('Erro: ' + e.message, 'error');
@@ -143,6 +140,8 @@ async function renderFrequenciaAluno(aluno) {
         </div>
       </div>
     </div>
+    
+${gerarWidgetProximaAula(aulas, modulos, minhas)}
 
     <!-- Por módulo -->
     <div class="card" style="margin-bottom:20px">
@@ -187,51 +186,74 @@ async function renderFrequenciaAluno(aluno) {
   `;
 }
 
-// ---- Verifica se há aula agendada para hoje ----
-async function getAulaHoje() {
-  try {
-    const txt = await ghRawGet('aulas.csv');
-    const aulas = parseCsv(txt);
-    const hoje = new Date().toISOString().slice(0, 10);
+// ---- Lógica do Widget de Próxima Aula ----
+function gerarWidgetProximaAula(aulas, modulos, presencasAluno) {
+  const hojeStr = new Date().toISOString().slice(0, 10);
+  const proximas = aulas.filter(a => a.data >= hojeStr).sort((a, b) => a.data.localeCompare(b.data));
+  const pb = proximas[0];
 
-    // Horário estrito solicitado pelo usuário: 19:30 às 21:00
-    const agora = new Date();
-    const horaMin = agora.getHours() * 60 + agora.getMinutes();
-    const minInicio = 19 * 60 + 30; // 19:30
-    const minFim = 21 * 60;        // 21:00
+  if (!pb) return ''; // Se não há aulas futuras cadastradas
 
-    return aulas.find(a => {
-      if (a.data !== hoje) return false;
-      // O requisito do usuário é "apenas no horário entre 19h30 e 21h"
-      return horaMin >= minInicio && horaMin <= minFim;
-    });
-  } catch { return null; }
+  // Verifica se o aluno já marcou presença hoje
+  const jaMarcou = presencasAluno.find(p => p.data_aula === pb.data);
+  if (jaMarcou) return ''; // Esconde se já confirmou
+
+  const pMod = modulos.find(m => m.id === pb.modulo_id);
+  const isHoje = pb.data === hojeStr;
+
+  return `
+    <div class="card" style="margin-bottom:20px;border-color:var(--primary);background:linear-gradient(145deg, rgba(124,92,252,0.1), transparent)">
+      <div style="font-weight:700;margin-bottom:12px;color:var(--primary-light)">
+        ${isHoje ? '🟢 Aula Hoje!' : '📅 Próxima Aula'}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:1.1rem;font-weight:600">${fmtDate(pb.data)}</div>
+          <div class="text-sm text-muted">${pb.hora_inicio || '19:30'} às ${pb.hora_fim || '21:00'}</div>
+          <div class="text-sm" style="color:var(--text2);margin-top:2px">${pMod ? pMod.nome : 'Sem disciplina'}</div>
+        </div>
+        <button class="btn ${isHoje ? 'btn-primary' : 'btn-outline'}" style="flex-grow:1" 
+          onclick="tentarCheckinProximaAula('${pb.id}', '${pb.data}', '${pb.hora_inicio || '19:30'}', '${pb.hora_fim || '21:00'}', '${pb.codigo_dia}')">
+          ✅ Marcar Presença
+        </button>
+      </div>
+    </div>
+  `;
 }
 
-// ---- Botão de check-in quando há aula hoje ----
-function renderBotaoCheckinHoje(aula, aluno) {
-  const wrap = document.getElementById('portal-content');
-  const div = document.createElement('div');
-  div.innerHTML = `
-    <div class="card" style="margin-bottom:20px;border-color:rgba(34,197,94,0.4);background:rgba(34,197,94,0.05)">
-      <div style="font-weight:700;color:var(--success);margin-bottom:8px">🟢 Há aula agora!</div>
-      <p class="text-sm text-muted">Você ainda não confirmou presença de hoje.</p>
-      <button class="btn-confirm" style="margin-top:14px" onclick="processarCheckinDireto()">✅ Confirmar Presença de Hoje</button>
-    </div>`;
-  // insere antes do resto do conteúdo
-  const firstChild = wrap.children[1]; // após o header
-  if (firstChild) wrap.insertBefore(div, firstChild);
-  else wrap.appendChild(div);
+window.tentarCheckinProximaAula = function (aulaId, data, horaInicio, horaFim, codigoDia) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  if (data !== hoje) {
+    toast(`A presença só pode ser marcada no dia da aula (${fmtDate(data)}).`, 'warn');
+    return;
+  }
 
-  // Armazena referência à aula
-  window._aulaHojePortal = aula;
-}
+  const agora = new Date();
+  const horaMin = agora.getHours() * 60 + agora.getMinutes();
 
-async function processarCheckinDireto() {
-  if (!_alunoPortal || !window._aulaHojePortal) return;
-  _checkinAula = { aulaId: window._aulaHojePortal.id, codigoDia: window._aulaHojePortal.codigo_dia };
-  await processarCheckin(_alunoPortal);
-}
+  const [hI, mI] = horaInicio.split(':').map(Number);
+  const [hF, mF] = horaFim.split(':').map(Number);
+  const minInicio = hI * 60 + mI;
+  const minFim = hF * 60 + mF;
+
+  if (horaMin < minInicio || horaMin > minFim) {
+    toast(`O portal de presença só abre durante o horário da aula (${horaInicio} às ${horaFim}).`, 'warn');
+    return;
+  }
+
+  // Segurança: Código da lousa!
+  const codDigitado = prompt("🔒 Digite o CÓDIGO DA AULA passado pelo professor(a):");
+
+  if (codDigitado === null) return; // cancelou
+  if (codDigitado.trim().toUpperCase() !== codigoDia.trim().toUpperCase()) {
+    toast("Código incorreto. A presença não foi registrada.", "error");
+    return;
+  }
+
+  // Passou em tudo!
+  _checkinAula = { aulaId, codigoDia };
+  processarCheckin(_alunoPortal);
+};
 
 // ---- Processamento do check-in (rota via WhatsApp) ----
 async function processarCheckin(aluno) {
@@ -248,14 +270,21 @@ async function processarCheckin(aluno) {
     if (!aula) { showPortalError('Aula não encontrada.'); return; }
     if (aula.codigo_dia !== _checkinAula.codigoDia) { showPortalError('Código de acesso inválido.'); return; }
 
-    // Janela de tempo estrita: 19:30 às 21:00
+    // Janela de tempo estrita acoplada aos dados da aula (agora dinâmico)
     const agora = new Date();
     const horaMin = agora.getHours() * 60 + agora.getMinutes();
-    const minInicio = 19 * 60 + 30; // 19:30
-    const minFim = 21 * 60;        // 21:00
+
+    // Fallback pra 19:30 - 21:00 caso o usuário não tenha cadastrado horas na aula
+    const strInicio = aula.hora_inicio || '19:30';
+    const strFim = aula.hora_fim || '21:00';
+    const [hI, mI] = strInicio.split(':').map(Number);
+    const [hF, mF] = strFim.split(':').map(Number);
+
+    const minInicio = hI * 60 + mI;
+    const minFim = hF * 60 + mF;
 
     if (aula.data !== agora.toISOString().slice(0, 10) || horaMin < minInicio || horaMin > minFim) {
-      showPortalError(`Confirmação disponível apenas das 19h30 às 21h00 do dia ${fmtDate(aula.data)}.`);
+      showPortalError(`Confirmação disponível apenas das ${strInicio} às ${strFim} do dia ${fmtDate(aula.data)}.`);
       return;
     }
 
