@@ -1,40 +1,33 @@
 // ============================================================
-// github.js — GitHub Contents API wrapper com retry anti-conflito
+// github.js — GitHub Contents API (leitura e escrita autenticadas)
+// Suporta repositórios PÚBLICOS e PRIVADOS
 // ============================================================
 
-async function ghGet(path) {
-    const cfg = getConfig();
-    const res = await fetch(`${getApiBase()}/${path}`, {
-        headers: {
-            'Authorization': `token ${cfg.githubToken}`,
-            'Accept': 'application/vnd.github.v3+json'
-        }
-    });
-    if (!res.ok) throw new Error(`GH GET ${path}: ${res.status}`);
-    return res.json();
+function ghHeaders() {
+    return {
+        'Authorization': `token ${getToken()}`,
+        'Accept': 'application/vnd.github.v3+json'
+    };
 }
 
-async function ghRawGet(path) {
-    const res = await fetch(`${getRawBase()}/${path}?t=${Date.now()}`);
-    if (!res.ok) throw new Error(`GH RAW ${path}: ${res.status}`);
-    return res.text();
-}
-
-// Lê arquivo e retorna { content, sha }
+// Lê um arquivo via API (autenticado — funciona em repos privados)
 async function ghReadFile(path) {
-    try {
-        const data = await ghGet(path);
-        const content = atob(data.content.replace(/\n/g, ''));
-        return { content, sha: data.sha };
-    } catch (e) {
-        if (e.message.includes('404')) return { content: '', sha: null };
-        throw e;
-    }
+    const res = await fetch(`${getApiBase()}/${path}`, { headers: ghHeaders() });
+    if (res.status === 404) return { content: '', sha: null };
+    if (!res.ok) throw new Error(`GH GET ${path}: ${res.status}`);
+    const data = await res.json();
+    const content = atob(data.content.replace(/\n/g, ''));
+    return { content, sha: data.sha };
 }
 
-// Grava arquivo com retry em caso de conflito (409)
+// Lê conteúdo bruto via API autenticada (substitui raw.githubusercontent.com)
+async function ghRawGet(path) {
+    const { content } = await ghReadFile(path);
+    return content;
+}
+
+// Grava arquivo com retry em caso de conflito de SHA (409/422)
 async function ghWriteFile(path, content, message, maxRetries = 5) {
-    const cfg = getConfig();
     for (let i = 0; i < maxRetries; i++) {
         const { sha } = await ghReadFile(path);
         const body = {
@@ -44,33 +37,28 @@ async function ghWriteFile(path, content, message, maxRetries = 5) {
         };
         const res = await fetch(`${getApiBase()}/${path}`, {
             method: 'PUT',
-            headers: {
-                'Authorization': `token ${cfg.githubToken}`,
-                'Accept': 'application/vnd.github.v3+json',
-                'Content-Type': 'application/json'
-            },
+            headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
         });
         if (res.ok) return res.json();
         if (res.status === 409 || res.status === 422) {
-            // Conflito de SHA — espera backoff e tenta de novo
+            // Conflito de SHA — espera backoff exponencial e tenta de novo
             await new Promise(r => setTimeout(r, 300 + Math.random() * 500 * (i + 1)));
             continue;
         }
         const err = await res.json().catch(() => ({}));
-        throw new Error(`GH WRITE ${path}: ${res.status} ${err.message || ''}`);
+        throw new Error(`GH WRITE ${path}: ${res.status} — ${err.message || 'erro desconhecido'}`);
     }
-    throw new Error('Limite de tentativas excedido ao gravar arquivo.');
+    throw new Error('Limite de tentativas excedido ao gravar o arquivo.');
 }
 
-// Apenda uma linha ao final de um CSV (operação atômica com retry)
+// Apenda uma linha ao final do CSV de forma segura (anti-conflito)
 async function ghAppendCsvLine(path, line) {
     for (let i = 0; i < 6; i++) {
         const { content, sha } = await ghReadFile(path);
-        const updated = content.endsWith('\n') || content === ''
+        const updated = content === '' || content.endsWith('\n')
             ? content + line + '\n'
             : content + '\n' + line + '\n';
-        const cfg = getConfig();
         const body = {
             message: `presença: ${line.split(',')[0]} ${new Date().toISOString()}`,
             content: btoa(unescape(encodeURIComponent(updated))),
@@ -78,11 +66,7 @@ async function ghAppendCsvLine(path, line) {
         };
         const res = await fetch(`${getApiBase()}/${path}`, {
             method: 'PUT',
-            headers: {
-                'Authorization': `token ${cfg.githubToken}`,
-                'Accept': 'application/vnd.github.v3+json',
-                'Content-Type': 'application/json'
-            },
+            headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
         });
         if (res.ok) return true;
@@ -92,5 +76,5 @@ async function ghAppendCsvLine(path, line) {
         }
         throw new Error(`Erro ao gravar presença: ${res.status}`);
     }
-    throw new Error('Não foi possível registrar a presença após várias tentativas.');
+    throw new Error('Não foi possível registrar a presença após várias tentativas. Tente novamente.');
 }

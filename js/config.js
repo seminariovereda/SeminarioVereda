@@ -2,10 +2,11 @@
 // config.js — Configuração fixa do repositório
 // ============================================================
 
-// Repositório fixo — não precisa configurar
+// Repositório fixo
 const GITHUB_USER = 'currentneworld-tech';
 const GITHUB_REPO = 'SeminarioVeredas';
 const CURSO_NOME = 'Seminário Veredas';
+const SITE_BASE = 'https://prismatic-moonbeam-4df089.netlify.app';
 
 const TOKEN_KEY = 'sv_token';
 const ADMIN_KEY = 'sv_admin_session';
@@ -23,22 +24,28 @@ function getCursoInicio() {
 function saveCursoInicio(d) {
     localStorage.setItem(CURSO_IN_KEY, d);
 }
-
 function isConfigured() {
     return !!(getToken() && getCursoInicio());
 }
 
 function getRawBase() {
-    return `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/main`;
+    // Usamos a API (com autenticação) para suportar repos privados
+    return `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents`;
 }
 function getApiBase() {
     return `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents`;
 }
 function getPageBase() {
-    return `https://${GITHUB_USER}.github.io/${GITHUB_REPO}`;
+    return SITE_BASE;
 }
 
-// Para compatibilidade com as funções de autenticação
+// Compatibilidade com restante do código
 function getConfig() {
-    return { githubUser: GITHUB_USER, githubRepo: GITHUB_REPO, githubToken: getToken(), cursoInicio: getCursoInicio(), cursoNome: CURSO_NOME };
+    return {
+        githubUser: GITHUB_USER,
+        githubRepo: GITHUB_REPO,
+        githubToken: getToken(),
+        cursoInicio: getCursoInicio(),
+        cursoNome: CURSO_NOME
+    };
 }
