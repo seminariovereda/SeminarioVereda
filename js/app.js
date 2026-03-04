@@ -16,6 +16,7 @@ function navigate(page, param) {
     if (page === 'alunos') carregarAlunos().then(renderAlunos);
     else if (page === 'modulos') carregarModulos().then(renderModulos);
     else if (page === 'aulas') Promise.all([carregarModulos(), carregarAulas()]).then(renderAulas);
+    else if (page === 'financas') initFinancas();
     else if (page === 'dash-turma') renderDashTurma();
     else if (page === 'dash-aluno') { _currentDashAlunoId = param; renderDashAluno(param); }
     else if (page === 'admins') { carregarAdmins().then(renderAdmins); }
@@ -58,11 +59,12 @@ async function salvarSetup(e) {
 
 async function inicializarCsvs() {
     const arquivos = [
-        { path: 'alunos.csv', content: 'id,nome,telefone,email,genero,bairro,foto_url,adimplente,data_cadastro\n' },
+        { path: 'alunos.csv', content: 'id,nome,telefone,email,genero,bairro,foto_url,data_cadastro\n' },
         { path: 'presencas.csv', content: 'id,aluno_id,data_aula,hora_confirmacao,ticket_codigo,modulo_id\n' },
         { path: 'presencas_fila.csv', content: 'aluno_id,data_aula,hora_confirmacao,ticket_codigo,timestamp\n' },
         { path: 'modulos.csv', content: 'id,nome,professor,foto_prof_url,descricao,carga_horaria,data_inicio,data_fim\n' },
         { path: 'aulas.csv', content: 'id,data,hora_inicio,hora_fim,modulo_id,codigo_dia,link_checkin\n' },
+        { path: 'pagamentos.csv', content: 'id,aluno_id,mes_ref,valor,data_pagamento,confirmado_por\n' },
         { path: 'admins.csv', content: 'id,nome,telefone,senha_hash,nivel\nadm001,Administrador 1,,, \nadm002,Administrador 2,,,\nadm003,Administrador 3,,,\n' }
     ];
     for (const arq of arquivos) {

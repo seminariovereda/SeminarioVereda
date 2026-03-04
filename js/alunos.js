@@ -2,7 +2,7 @@
 // alunos.js — CRUD de Alunos
 // ============================================================
 
-const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'adimplente', 'data_cadastro'];
+const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'data_cadastro'];
 
 let _alunos = [];
 let _alunosEditId = null;
@@ -55,7 +55,7 @@ function renderAlunos(filter = '') {
       <td>${a.telefone || '—'}</td>
       <td>${a.email || '—'}</td>
       <td>${a.genero === 'M' ? '👨 Masc.' : '👩 Fem.'}</td>
-      <td><span class="badge ${a.adimplente === 'sim' ? 'badge-green' : 'badge-red'}">${a.adimplente === 'sim' ? 'Adimplente' : 'Inadimplente'}</span></td>
+
       <td>
         <div class="flex gap-2">
           <button class="btn btn-outline btn-sm" onclick="alunoEditar('${a.id}')">✏️</button>
@@ -80,7 +80,7 @@ function alunoEditar(id) {
     f.genero.value = a.genero;
     f.bairro.value = a.bairro;
     f.foto_url.value = a.foto_url || '';
-    f.adimplente.value = a.adimplente || 'nao';
+
     document.getElementById('modal-aluno-title').textContent = 'Editar Aluno';
     document.getElementById('modal-aluno').classList.add('open');
 }
@@ -123,9 +123,7 @@ async function alunoSalvarForm(e) {
                 _alunos[idx] = {
                     ..._alunos[idx],
                     nome, telefone: f.telefone.value.trim(),
-                    email: f.email.value.trim(), genero: f.genero.value,
-                    bairro: f.bairro.value.trim(), foto_url: f.foto_url.value.trim(),
-                    adimplente: f.adimplente.value
+                    bairro: f.bairro.value.trim(), foto_url: f.foto_url.value.trim()
                 };
             }
         } else {
@@ -133,7 +131,6 @@ async function alunoSalvarForm(e) {
                 id: genId(), nome, telefone: f.telefone.value.trim(),
                 email: f.email.value.trim(), genero: f.genero.value,
                 bairro: f.bairro.value.trim(), foto_url: f.foto_url.value.trim(),
-                adimplente: f.adimplente.value || 'nao',
                 data_cadastro: new Date().toISOString().slice(0, 10)
             });
         }
