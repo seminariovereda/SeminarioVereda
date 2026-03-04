@@ -118,7 +118,10 @@ async function renderFrequenciaAluno(aluno) {
     <div style="text-align:center;margin-bottom:20px">
       <div style="font-size:1.8rem">👋</div>
       <h3 style="font-weight:700;margin:6px 0">Olá, ${aluno.nome.split(' ')[0]}!</h3>
-      <p class="text-sm text-muted">Seu histórico de frequência</p>
+      <div class="flex flex-center gap-2" style="justify-content:center;margin-top:8px">
+        <span class="text-sm text-muted">Seu histórico de frequência</span>
+        <button class="btn btn-outline btn-sm" onclick="abrirEdicaoPerfilAluno()" style="padding:2px 8px;font-size:0.75rem">✏️ Editar Perfil</button>
+      </div>
     </div>
 
     <!-- Ring geral -->
@@ -190,14 +193,17 @@ async function getAulaHoje() {
     const txt = await ghRawGet('aulas.csv');
     const aulas = parseCsv(txt);
     const hoje = new Date().toISOString().slice(0, 10);
+
+    // Horário estrito solicitado pelo usuário: 19:30 às 21:00
     const agora = new Date();
+    const horaMin = agora.getHours() * 60 + agora.getMinutes();
+    const minInicio = 19 * 60 + 30; // 19:30
+    const minFim = 21 * 60;        // 21:00
+
     return aulas.find(a => {
       if (a.data !== hoje) return false;
-      const inicio = new Date(`${a.data}T${a.hora_inicio}:00`);
-      const fim = new Date(`${a.data}T${a.hora_fim}:00`);
-      fim.setMinutes(fim.getMinutes() + 30);
-      inicio.setHours(inicio.getHours() - 1);
-      return agora >= inicio && agora <= fim;
+      // O requisito do usuário é "apenas no horário entre 19h30 e 21h"
+      return horaMin >= minInicio && horaMin <= minFim;
     });
   } catch { return null; }
 }
@@ -242,12 +248,14 @@ async function processarCheckin(aluno) {
     if (!aula) { showPortalError('Aula não encontrada.'); return; }
     if (aula.codigo_dia !== _checkinAula.codigoDia) { showPortalError('Código de acesso inválido.'); return; }
 
-    // Janela de tempo
+    // Janela de tempo estrita: 19:30 às 21:00
     const agora = new Date();
-    const aulaDate = new Date(`${aula.data}T${aula.hora_inicio}:00`);
-    const diff = (agora - aulaDate) / 60000;
-    if (diff < -60 || diff > 120) {
-      showPortalError(`Confirmação disponível das ${subMin(aula.hora_inicio, 60)} às ${addMin(aula.hora_fim, 30)} do dia ${fmtDate(aula.data)}.`);
+    const horaMin = agora.getHours() * 60 + agora.getMinutes();
+    const minInicio = 19 * 60 + 30; // 19:30
+    const minFim = 21 * 60;        // 21:00
+
+    if (aula.data !== agora.toISOString().slice(0, 10) || horaMin < minInicio || horaMin > minFim) {
+      showPortalError(`Confirmação disponível apenas das 19h30 às 21h00 do dia ${fmtDate(aula.data)}.`);
       return;
     }
 
@@ -345,6 +353,49 @@ function showPortalError(msg) {
       <div class="text-muted text-sm">${msg}</div>
       <button class="btn btn-outline" style="margin-top:16px" onclick="renderPortalIdent('geral')">← Voltar</button>
     </div>`;
+}
+
+// ---- Edição de Perfil pelo Próprio Aluno ----
+function abrirEdicaoPerfilAluno() {
+  if (!_alunoPortal) return;
+
+  // Reaproveita o modal-aluno mas ajusta o título
+  _alunosEditId = _alunoPortal.id;
+  const f = document.getElementById('form-aluno');
+  f.nome.value = _alunoPortal.nome;
+  f.telefone.value = _alunoPortal.telefone;
+  f.email.value = _alunoPortal.email || '';
+  f.genero.value = _alunoPortal.genero;
+  f.bairro.value = _alunoPortal.bairro || '';
+  f.foto_url.value = _alunoPortal.foto_url || '';
+
+  // Oculta campos que o aluno não deve mexer (ex: situação financeira)
+  const rowAdimplente = f.adimplente.closest('.form-row') || f.adimplente.parentElement;
+  if (rowAdimplente) rowAdimplente.style.display = 'none';
+
+  document.getElementById('modal-aluno-title').textContent = 'Editar Meus Dados';
+  document.getElementById('modal-aluno').classList.add('open');
+
+  // Sobrescreve o comportamento de salvar para atualizar o portal após
+  const originalSubmit = f.onsubmit;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      // Primeiro chamamos a função global de salvar (alunos.js)
+      await alunoSalvarForm(e);
+
+      // Após salvar com sucesso, atualizamos a sessão do portal
+      _alunoPortal = _alunos.find(a => a.id === _alunoPortal.id);
+      sessionStorage.setItem('sv_aluno_portal', JSON.stringify(_alunoPortal));
+
+      // Restaura o estado original e recarrega a vista do portal
+      if (rowAdimplente) rowAdimplente.style.display = '';
+      f.onsubmit = originalSubmit;
+      renderFrequenciaAluno(_alunoPortal);
+    } catch (err) {
+      toast('Erro ao atualizar perfil: ' + err.message, 'error');
+    }
+  };
 }
 
 function subMin(time, min) {
