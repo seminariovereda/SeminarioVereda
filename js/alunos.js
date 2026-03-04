@@ -25,7 +25,11 @@ function renderAlunos(filter = '') {
     if (!tbody) return;
     const f = filter.toLowerCase();
     const rows = f
-        ? _alunos.filter(a => a.nome.toLowerCase().includes(f) || a.email.toLowerCase().includes(f) || a.bairro.toLowerCase().includes(f))
+        ? _alunos.filter(a =>
+            (a.nome || '').toLowerCase().includes(f) ||
+            (a.email || '').toLowerCase().includes(f) ||
+            (a.bairro || '').toLowerCase().includes(f)
+        )
         : _alunos;
 
     if (rows.length === 0) {
