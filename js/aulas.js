@@ -7,11 +7,12 @@ const AULAS_HEADERS = ['id', 'data', 'hora_inicio', 'hora_fim', 'modulo_id', 'co
 let _aulas = [];
 let _aulasEditId = null;
 
-async function carregarAulas() {
+async function carregarAulas(refresh = false) {
+    if (!refresh && _aulas.length > 0) return _aulas;
     try {
-        const txt = await ghRawGet('aulas.csv');
+        const txt = await ghRawGet('aulas.csv', refresh);
         _aulas = parseCsv(txt);
-    } catch { _aulas = []; }
+    } catch { if (!refresh) _aulas = []; }
     return _aulas;
 }
 

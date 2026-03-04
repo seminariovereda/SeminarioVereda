@@ -7,11 +7,12 @@ const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', '
 let _alunos = [];
 let _alunosEditId = null;
 
-async function carregarAlunos() {
+async function carregarAlunos(refresh = false) {
+    if (!refresh && _alunos.length > 0) return _alunos;
     try {
-        const txt = await ghRawGet('alunos.csv');
+        const txt = await ghRawGet('alunos.csv', refresh);
         _alunos = parseCsv(txt);
-    } catch { _alunos = []; }
+    } catch { if (!refresh) _alunos = []; }
     return _alunos;
 }
 
@@ -23,7 +24,10 @@ async function salvarAlunos() {
 function renderAlunos(filter = '') {
     const tbody = document.getElementById('alunos-tbody');
     if (!tbody) return;
-    const f = filter.toLowerCase();
+
+    // Se filter não for string (ex: array vindo do promise), limpa ele
+    const f = (typeof filter === 'string' ? filter : '').toLowerCase();
+
     const rows = f
         ? _alunos.filter(a =>
             (a.nome || '').toLowerCase().includes(f) ||
@@ -33,7 +37,7 @@ function renderAlunos(filter = '') {
         : _alunos;
 
     if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted" style="padding:32px">Nenhum aluno cadastrado.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:32px">Nenhum aluno cadastrado.</td></tr>`;
         return;
     }
 

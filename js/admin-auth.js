@@ -7,11 +7,12 @@ const ADMINS_HEADERS = ['id', 'nome', 'telefone', 'senha_hash', 'nivel'];
 
 let _admins = [];
 
-async function carregarAdmins() {
+async function carregarAdmins(refresh = false) {
+    if (!refresh && _admins.length > 0) return _admins;
     try {
-        const txt = await ghRawGet(ADMINS_FILE);
+        const txt = await ghRawGet(ADMINS_FILE, refresh);
         _admins = parseCsv(txt).filter(a => a.id && a.id.trim());
-    } catch { _admins = []; }
+    } catch { if (!refresh) _admins = []; }
     return _admins;
 }
 

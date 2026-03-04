@@ -6,7 +6,7 @@
 const GITHUB_USER = 'currentneworld-tech';
 const GITHUB_REPO = 'SeminarioVeredas';
 const CURSO_NOME = 'Seminário Veredas';
-const SITE_BASE = 'https://seminario-veredas-i3jaaif2t-currentneworld-techs-projects.vercel.app';
+const SITE_BASE = 'https://seminario-veredas.vercel.app';
 
 const TOKEN_KEY = 'sv_token';
 const ADMIN_KEY = 'sv_admin_session';

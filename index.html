@@ -17,7 +17,11 @@
 
         <!-- ==================== NAVBAR (Admin) ==================== -->
         <nav id="nav-bar" style="display:none">
-            <div class="nav-brand">🕊️ Seminário Veredas</div>
+            <div class="nav-brand" style="display:flex;align-items:center;gap:12px;">
+                <img src="https://media-gig4-2.cdn.whatsapp.net/v/t61.24694-24/643542853_1278885100773838_585093607075480673_n.jpg?stp=dst-jpg_s96x96_tt6&ccb=11-4&oh=01_Q5Aa3wGSlNz4y-TQlJgePP1iHQum-XliBcc9Zt7t85uKwrwp7g&oe=69B55A22&_nc_sid=5e03e0&_nc_cat=105"
+                    alt="Seminário Veredas" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">
+                Seminário Veredas
+            </div>
             <div class="nav-links">
                 <button class="nav-btn" data-page="alunos" onclick="navigate('alunos')">👥 Alunos</button>
                 <button class="nav-btn" data-page="modulos" onclick="navigate('modulos')">📚 Módulos</button>
@@ -38,7 +42,10 @@
         <div id="page-setup" class="page"
             style="display:none;align-items:center;justify-content:center;min-height:100vh;padding:24px;flex-direction:column">
             <div style="text-align:center;margin-bottom:28px">
-                <div style="font-size:3.5rem;animation:pulse 2s infinite">🕊️</div>
+                <div style="animation:pulse 2s infinite">
+                    <img src="https://media-gig4-2.cdn.whatsapp.net/v/t61.24694-24/643542853_1278885100773838_585093607075480673_n.jpg?stp=dst-jpg_s96x96_tt6&ccb=11-4&oh=01_Q5Aa3wGSlNz4y-TQlJgePP1iHQum-XliBcc9Zt7t85uKwrwp7g&oe=69B55A22&_nc_sid=5e03e0&_nc_cat=105"
+                        alt="Logo" style="width:96px;height:96px;border-radius:16px;box-shadow:var(--glow);">
+                </div>
                 <h1
                     style="font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#9d80ff,#f5c518);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-top:8px">
                     Seminário Veredas</h1>
@@ -74,7 +81,9 @@
             style="display:none;align-items:center;justify-content:center;min-height:100vh;padding:24px">
             <div class="setup-card" style="max-width:400px;width:100%">
                 <div style="text-align:center;margin-bottom:28px">
-                    <div style="font-size:3rem">🔐</div>
+                    <img src="https://media-gig4-2.cdn.whatsapp.net/v/t61.24694-24/643542853_1278885100773838_585093607075480673_n.jpg?stp=dst-jpg_s96x96_tt6&ccb=11-4&oh=01_Q5Aa3wGSlNz4y-TQlJgePP1iHQum-XliBcc9Zt7t85uKwrwp7g&oe=69B55A22&_nc_sid=5e03e0&_nc_cat=105"
+                        alt="Logo"
+                        style="width:80px;height:80px;border-radius:12px;margin-bottom:10px;box-shadow:var(--glow);">
                     <h2 style="font-size:1.4rem;font-weight:800;margin-top:10px">Área Administrativa</h2>
                     <p class="text-sm text-muted" style="margin-top:4px">Seminário Veredas</p>
                 </div>
@@ -357,17 +366,17 @@
 
     </div><!-- #app -->
 
-    <!-- Scripts (ordem de dependência) -->
-    <script src="js/config.js"></script>
-    <script src="js/github.js"></script>
-    <script src="js/csv.js"></script>
-    <script src="js/admin-auth.js"></script>
-    <script src="js/alunos.js"></script>
-    <script src="js/modulos.js"></script>
-    <script src="js/aulas.js"></script>
-    <script src="js/checkin.js"></script>
-    <script src="js/dashboard.js"></script>
-    <script src="js/app.js"></script>
+    <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
+    <script src="js/config.js?v=2"></script>
+    <script src="js/github.js?v=2"></script>
+    <script src="js/csv.js?v=2"></script>
+    <script src="js/admin-auth.js?v=2"></script>
+    <script src="js/alunos.js?v=2"></script>
+    <script src="js/modulos.js?v=2"></script>
+    <script src="js/aulas.js?v=2"></script>
+    <script src="js/checkin.js?v=2"></script>
+    <script src="js/dashboard.js?v=2"></script>
+    <script src="js/app.js?v=2"></script>
 
     <script>
         // Ativa classes display corretas (as pages usam display:none no CSS)

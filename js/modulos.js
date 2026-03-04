@@ -7,11 +7,12 @@ const MODULOS_HEADERS = ['id', 'nome', 'professor', 'foto_prof_url', 'descricao'
 let _modulos = [];
 let _modulosEditId = null;
 
-async function carregarModulos() {
+async function carregarModulos(refresh = false) {
+    if (!refresh && _modulos.length > 0) return _modulos;
     try {
-        const txt = await ghRawGet('modulos.csv');
+        const txt = await ghRawGet('modulos.csv', refresh);
         _modulos = parseCsv(txt);
-    } catch { _modulos = []; }
+    } catch { if (!refresh) _modulos = []; }
     return _modulos;
 }
 

@@ -53,11 +53,20 @@ function fmtDate(iso) {
     return `${d}/${m}/${y}`;
 }
 
-// Iniciais de nome
+// Iniciais de nome (Proteção contra erros de dados)
 function initials(name) {
-    if (!name) return '?';
-    return name.trim().split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    if (!name || typeof name !== 'string') return '?';
+    try {
+        return name.trim().split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    } catch (e) { return '?'; }
 }
+
+// Monitor de Erros Global para ajudar no diagnóstico
+window.onerror = function (msg, url, line) {
+    toast(`Erro: ${msg} (Linha ${line})`, 'error');
+    console.error("Erro Detectado:", msg, "em", url, ":", line);
+    return false;
+};
 
 // Diferença em dias
 function diffDays(a, b) {
