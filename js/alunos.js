@@ -54,7 +54,7 @@ function renderAlunos(filter = '') {
       </td>
       <td>${a.telefone || '—'}</td>
       <td>${a.email || '—'}</td>
-      <td>${a.genero === 'M' ? '👨 Masc.' : a.genero === 'F' ? '👩 Fem.' : '⚧ Outro'}</td>
+      <td>${a.genero === 'M' ? '👨 Masc.' : '👩 Fem.'}</td>
       <td><span class="badge ${a.adimplente === 'sim' ? 'badge-green' : 'badge-red'}">${a.adimplente === 'sim' ? 'Adimplente' : 'Inadimplente'}</span></td>
       <td>
         <div class="flex gap-2">
