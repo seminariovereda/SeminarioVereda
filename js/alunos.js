@@ -1,5 +1,5 @@
 // ============================================================
-// alunos.js — CRUD de Alunos
+// alunos.js — CRUD de Alunos (layout cards com foto)
 // ============================================================
 
 const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'data_cadastro'];
@@ -22,51 +22,72 @@ async function salvarAlunos() {
 }
 
 function renderAlunos(filter = '') {
-    const tbody = document.getElementById('alunos-tbody');
-    if (!tbody) return;
+    const grid = document.getElementById('alunos-grid');
+    if (!grid) return;
 
-    // Se filter não for string (ex: array vindo do promise), limpa ele
     const f = (typeof filter === 'string' ? filter : '').toLowerCase();
 
     const rows = f
         ? _alunos.filter(a =>
             (a.nome || '').toLowerCase().includes(f) ||
             (a.email || '').toLowerCase().includes(f) ||
-            (a.bairro || '').toLowerCase().includes(f)
+            (a.bairro || '').toLowerCase().includes(f) ||
+            (a.telefone || '').includes(f)
         )
         : _alunos;
 
+    document.getElementById('alunos-count').textContent = `${rows.length} aluno${rows.length !== 1 ? 's' : ''}`;
+
     if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted" style="padding:32px">Nenhum aluno cadastrado.</td></tr>`;
+        grid.innerHTML = `<div class="text-center text-muted" style="grid-column:1/-1;padding:40px">Nenhum aluno encontrado.</div>`;
         return;
     }
 
-    tbody.innerHTML = rows.map(a => `
-    <tr>
-      <td>
-        <div class="flex flex-center gap-2">
-          ${avatarHtml(a.nome, a.foto_url, 36)}
-          <div>
-            <div style="font-weight:600">${a.nome}</div>
-            <div class="text-sm text-muted">${a.bairro || ''}</div>
-          </div>
-        </div>
-      </td>
-      <td>${a.telefone || '—'}</td>
-      <td>${a.email || '—'}</td>
-      <td>${a.genero === 'M' ? '👨 Masc.' : '👩 Fem.'}</td>
+    grid.innerHTML = rows.map(a => {
+        const generoIcon = a.genero === 'M' ? '👨' : '👩';
+        const generoLabel = a.genero === 'M' ? 'Masculino' : 'Feminino';
+        const dataFmt = a.data_cadastro ? fmtDate(a.data_cadastro) : '';
 
-      <td>
-        <div class="flex gap-2">
-          <button class="btn btn-outline btn-sm" onclick="alunoEditar('${a.id}')">✏️</button>
-          <button class="btn btn-danger btn-sm" onclick="alunoExcluir('${a.id}')">🗑️</button>
-          <button class="btn btn-outline btn-sm" onclick="navigate('dash-aluno','${a.id}')" title="Dashboard">📊</button>
-        </div>
-      </td>
-    </tr>
-  `).join('');
+        // Foto grande ou avatar com iniciais
+        const fotoHtml = a.foto_url
+            ? `<img src="${a.foto_url}" alt="${a.nome}"
+                   style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid var(--primary);box-shadow:0 0 18px rgba(124,92,252,0.35)"
+                   onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+            : '';
+        const iniciais = (a.nome || '?').split(' ').slice(0, 2).map(p => p[0]).join('').toUpperCase();
+        const avatarFallback = `<div style="display:${a.foto_url ? 'none' : 'flex'};width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#f5c518);align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;color:#fff;border:3px solid var(--primary);box-shadow:0 0 18px rgba(124,92,252,0.35);flex-shrink:0">${iniciais}</div>`;
 
-    document.getElementById('alunos-count').textContent = `${rows.length} aluno${rows.length !== 1 ? 's' : ''}`;
+        return `
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;transition:transform 0.2s,box-shadow 0.2s;cursor:default"
+             onmouseenter="this.style.transform='translateY(-4px)';this.style.boxShadow='var(--glow)'"
+             onmouseleave="this.style.transform='';this.style.boxShadow=''">
+
+            <!-- Foto -->
+            <div style="position:relative">
+                ${fotoHtml}${avatarFallback}
+                <div style="position:absolute;bottom:0;right:0;background:var(--card);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;border:2px solid var(--border)" title="${generoLabel}">${generoIcon}</div>
+            </div>
+
+            <!-- Nome -->
+            <div style="font-weight:700;font-size:0.95rem;line-height:1.3;max-width:160px">${a.nome}</div>
+
+            <!-- Bairro -->
+            ${a.bairro ? `<div class="text-sm text-muted">${a.bairro}</div>` : ''}
+
+            <!-- Telefone -->
+            ${a.telefone ? `<div class="text-sm" style="color:var(--primary-light)">${a.telefone}</div>` : ''}
+
+            <!-- Data cadastro -->
+            ${dataFmt ? `<div class="text-sm text-muted" style="font-size:0.74rem">desde ${dataFmt}</div>` : ''}
+
+            <!-- Ações -->
+            <div style="display:flex;gap:8px;margin-top:4px">
+                <button class="btn btn-outline btn-sm" onclick="alunoEditar('${a.id}')" title="Editar">✏️</button>
+                <button class="btn btn-outline btn-sm" onclick="navigate('dash-aluno','${a.id}')" title="Ver frequência">📊</button>
+                <button class="btn btn-danger btn-sm" onclick="alunoExcluir('${a.id}')" title="Excluir">🗑️</button>
+            </div>
+        </div>`;
+    }).join('');
 }
 
 function alunoEditar(id) {
@@ -74,13 +95,12 @@ function alunoEditar(id) {
     if (!a) return;
     _alunosEditId = id;
     const f = document.getElementById('form-aluno');
-    f.nome.value = a.nome;
-    f.telefone.value = a.telefone;
-    f.email.value = a.email;
-    f.genero.value = a.genero;
-    f.bairro.value = a.bairro;
+    f.nome.value = a.nome || '';
+    f.telefone.value = a.telefone || '';
+    f.email.value = a.email || '';
+    f.genero.value = a.genero || 'M';
+    f.bairro.value = a.bairro || '';
     f.foto_url.value = a.foto_url || '';
-
     document.getElementById('modal-aluno-title').textContent = 'Editar Aluno';
     document.getElementById('modal-aluno').classList.add('open');
 }
@@ -122,15 +142,22 @@ async function alunoSalvarForm(e) {
             if (idx >= 0) {
                 _alunos[idx] = {
                     ..._alunos[idx],
-                    nome, telefone: f.telefone.value.trim(),
-                    bairro: f.bairro.value.trim(), foto_url: f.foto_url.value.trim()
+                    nome,
+                    telefone: f.telefone.value.trim(),
+                    email: f.email.value.trim(),
+                    genero: f.genero.value,
+                    bairro: f.bairro.value.trim(),
+                    foto_url: f.foto_url.value.trim()
                 };
             }
         } else {
             _alunos.push({
-                id: genId(), nome, telefone: f.telefone.value.trim(),
-                email: f.email.value.trim(), genero: f.genero.value,
-                bairro: f.bairro.value.trim(), foto_url: f.foto_url.value.trim(),
+                id: genId(), nome,
+                telefone: f.telefone.value.trim(),
+                email: f.email.value.trim(),
+                genero: f.genero.value,
+                bairro: f.bairro.value.trim(),
+                foto_url: f.foto_url.value.trim(),
                 data_cadastro: new Date().toISOString().slice(0, 10)
             });
         }

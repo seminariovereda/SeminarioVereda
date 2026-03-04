@@ -137,24 +137,15 @@
                     <input type="search" id="alunos-search" placeholder="🔍 Buscar por nome, e-mail ou bairro..."
                         oninput="renderAlunos(this.value)">
                 </div>
-                <div class="table-wrap">
+                <div class="table-wrap" style="display:none">
                     <table>
-                        <thead>
-                            <tr>
-                                <th>Aluno</th>
-                                <th>Telefone</th>
-                                <th>E-mail</th>
-                                <th>Gênero</th>
-                                <th>Situação</th>
-                                <th>Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody id="alunos-tbody">
-                            <tr>
-                                <td colspan="6" class="text-center text-muted" style="padding:32px">Carregando...</td>
-                            </tr>
-                        </tbody>
+                        <tbody id="alunos-tbody"></tbody>
                     </table>
+                </div>
+                <!-- Grid de Cards -->
+                <div id="alunos-grid"
+                    style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px;padding-bottom:32px">
+                    <div class="text-center text-muted" style="grid-column:1/-1;padding:40px">Carregando...</div>
                 </div>
             </div>
         </div>
