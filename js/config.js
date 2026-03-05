@@ -3,7 +3,7 @@
 // ============================================================
 
 // Repositório fixo
-const GITHUB_USER = 'currentneworld-tech';
+const GITHUB_USER = 'andreborgesrio';
 const GITHUB_REPO = 'SeminarioVeredas';
 const CURSO_NOME = 'Seminário Veredas';
 const SITE_BASE = 'https://seminario-veredas.vercel.app';
