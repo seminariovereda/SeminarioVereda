@@ -121,6 +121,12 @@ function aulaVerPresentes(aulaId) {
     document.getElementById('modal-presentes').classList.add('open');
     const el = document.getElementById('presentes-lista');
 
+    // Limpa busca
+    document.getElementById('add-presenca-busca').value = '';
+    document.getElementById('add-presenca-resultados').innerHTML = '';
+    // Salva ID da aula atual para uso nas funções auxiliares
+    document.getElementById('modal-presentes').dataset.aulaId = aulaId;
+
     if (pres.length === 0) {
         el.innerHTML = '<div class="text-center text-muted" style="padding:20px">Ninguém registrado nesta aula ainda.</div>';
         return;
@@ -130,6 +136,7 @@ function aulaVerPresentes(aulaId) {
     const lista = pres.map(p => {
         const aluno = _alunos.find(al => al.id === p.aluno_id);
         return {
+            id: p.aluno_id,
             nome: aluno ? aluno.nome : 'Aluno desconhecido',
             foto: aluno ? aluno.foto_url : '',
             hora: p.hora_confirmacao || '--'
@@ -145,7 +152,62 @@ function aulaVerPresentes(aulaId) {
           <div class="text-xs text-muted">Confirmado às ${al.hora}</div>
         </div>
       </div>
+      <button class="btn btn-danger btn-sm" onclick="aulaRemoverPresenca('${al.id}', '${a.id}', '${a.data}')" title="Remover presença">🗑️</button>
     </div>`).join('');
+}
+
+// ---- Funções de Manipulação de Presença Manual ----
+
+function aulaFiltrarAlunosParaAdicionar() {
+    const busca = document.getElementById('add-presenca-busca').value.toLowerCase();
+    const res = document.getElementById('add-presenca-resultados');
+    const aulaId = document.getElementById('modal-presentes').dataset.aulaId;
+    const aula = _aulas.find(x => x.id === aulaId);
+    if (!aula) return;
+
+    if (busca.length < 2) { res.innerHTML = ''; return; }
+
+    const jaPresentesIds = new Set(_presencas
+        .filter(p => p.data_aula === aula.data && (aula.modulo_id ? p.modulo_id === aula.modulo_id : true))
+        .map(p => p.aluno_id)
+    );
+
+    const filtrados = _alunos.filter(a =>
+        a.nome.toLowerCase().includes(busca) && !jaPresentesIds.has(a.id)
+    ).slice(0, 5);
+
+    if (filtrados.length === 0) {
+        res.innerHTML = '<div class="text-center text-sm text-muted" style="padding:8px">Nenhum aluno disponível.</div>';
+        return;
+    }
+
+    res.innerHTML = filtrados.map(a => `
+        <div class="flex flex-center justify-between" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.05)"
+             onclick="aulaLancarPresencaManual('${a.id}', '${aula.id}', '${aula.data}')">
+            <div class="flex flex-center gap-3">
+                ${avatarHtml(a.nome, a.foto_url, 28)}
+                <span class="text-sm">${a.nome}</span>
+            </div>
+            <span class="text-xs" style="color:var(--primary-light)">➕ Adicionar</span>
+        </div>
+    `).join('');
+}
+
+async function aulaLancarPresencaManual(alunoId, aulaId, data) {
+    if (typeof manusearPresencaManual === 'function') {
+        const modal = document.getElementById('modal-presentes');
+        await manusearPresencaManual(alunoId, aulaId, data, false);
+        // Recarrega a lista do modal após adicionar
+        aulaVerPresentes(aulaId);
+    }
+}
+
+async function aulaRemoverPresenca(alunoId, aulaId, data) {
+    if (typeof manusearPresencaManual === 'function') {
+        await manusearPresencaManual(alunoId, aulaId, data, true);
+        // Recarrega a lista do modal após remover
+        aulaVerPresentes(aulaId);
+    }
 }
 
 function aulaEnviarWpp(link, data) {
