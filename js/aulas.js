@@ -34,8 +34,15 @@ function getLinkCheckin(aulaId, codigo) {
 function renderAulas() {
     const el = document.getElementById('aulas-lista');
     if (!el) return;
-    const sorted = [..._aulas].sort((a, b) => a.data.localeCompare(b.data));
     const hoje = new Date().toISOString().slice(0, 10);
+    const sorted = [..._aulas].sort((a, b) => {
+        const aPassada = a.data < hoje;
+        const bPassada = b.data < hoje;
+        if (!aPassada && bPassada) return -1;
+        if (aPassada && !bPassada) return 1;
+        if (!aPassada) return a.data.localeCompare(b.data); // Futuras: mais próximas primeiro
+        return b.data.localeCompare(a.data); // Passadas: mais recentes por último na visão geral, mas primeiro no bloco passado
+    });
 
     if (sorted.length === 0) {
         el.innerHTML = `<div class="text-center text-muted" style="padding:40px">
