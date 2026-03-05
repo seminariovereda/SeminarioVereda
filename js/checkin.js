@@ -393,15 +393,11 @@ function abrirEdicaoPerfilAluno() {
   _alunosEditId = _alunoPortal.id;
   const f = document.getElementById('form-aluno');
   f.nome.value = _alunoPortal.nome;
-  f.telefone.value = _alunoPortal.telefone;
+  f.telefone.value = _alunoPortal.telefone || '';
   f.email.value = _alunoPortal.email || '';
-  f.genero.value = _alunoPortal.genero;
+  f.genero.value = _alunoPortal.genero || 'M';
   f.bairro.value = _alunoPortal.bairro || '';
   f.foto_url.value = _alunoPortal.foto_url || '';
-
-  // Oculta campos que o aluno não deve mexer (ex: situação financeira)
-  const rowAdimplente = f.adimplente.closest('.form-row') || f.adimplente.parentElement;
-  if (rowAdimplente) rowAdimplente.style.display = 'none';
 
   document.getElementById('modal-aluno-title').textContent = 'Editar Meus Dados';
   document.getElementById('modal-aluno').classList.add('open');
@@ -415,11 +411,10 @@ function abrirEdicaoPerfilAluno() {
       await alunoSalvarForm(e);
 
       // Após salvar com sucesso, atualizamos a sessão do portal
-      _alunoPortal = _alunos.find(a => a.id === _alunoPortal.id);
+      _alunoPortal = _alunos.find(a => a.id === _alunoPortal.id) || _alunoPortal;
       sessionStorage.setItem('sv_aluno_portal', JSON.stringify(_alunoPortal));
 
       // Restaura o estado original e recarrega a vista do portal
-      if (rowAdimplente) rowAdimplente.style.display = '';
       f.onsubmit = originalSubmit;
       renderFrequenciaAluno(_alunoPortal);
     } catch (err) {

@@ -144,8 +144,8 @@ async function renderDashAluno(alunoId) {
         <div style="font-size:1.3rem;font-weight:800">${aluno.nome}</div>
         <div class="text-sm text-muted">${aluno.email || ''} &bull; ${aluno.bairro || ''}</div>
         <div class="flex gap-2" style="margin-top:8px">
-          <span class="badge ${aluno.adimplente === 'sim' ? 'badge-green' : 'badge-red'}">${aluno.adimplente === 'sim' ? '✅ Adimplente' : '❌ Inadimplente'}</span>
           <span class="badge badge-purple">📞 ${aluno.telefone || '—'}</span>
+          <span class="badge badge-gold">🏠 ${aluno.bairro || '—'}</span>
         </div>
       </div>
     </div>
@@ -226,15 +226,17 @@ async function manusearPresencaManual(alunoId, aulaId, dataAula, jaPresente) {
 
   try {
     toast('⏳ Processando...', 'info');
-    await carregarPresencas(true); // Carregar as mais recentes
+    await carregarPresencas(true); // Garante dados mais recentes
 
     if (jaPresente) {
-      // Remover
+      // Remover presença
       _presencas = _presencas.filter(p => !(p.aluno_id === alunoId && p.data_aula === dataAula));
     } else {
-      // Adicionar
+      // Adicionar presença manualmente
       const aula = _aulas.find(a => a.id === aulaId);
-      const ticket = await gerarTicket(alunoId, dataAula, aula ? aula.codigo_dia : 'ADMIN');
+      // Gera ticket simples sem depender de gerarTicket() do checkin.js
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const ticket = 'MAN' + Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
       const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       _presencas.push({
         id: 'man' + genId(),
@@ -250,7 +252,8 @@ async function manusearPresencaManual(alunoId, aulaId, dataAula, jaPresente) {
     const csv = serializeCsv(headers, _presencas);
     await ghWriteFile('presencas.csv', csv, `Presença manual: ${alunoId} em ${dataAula}`);
 
-    toast('Sucesso! Registro atualizado. 🎉', 'success');
+    toast('✅ Registro atualizado com sucesso!', 'success');
+    await carregarPresencas(true);
     renderDashAluno(alunoId);
   } catch (e) {
     toast('Erro: ' + e.message, 'error');
