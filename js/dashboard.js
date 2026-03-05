@@ -178,20 +178,84 @@ async function renderDashAluno(alunoId) {
       </div>
     </div>
     <div class="card">
-      <div class="section-title" style="font-size:1rem;margin-bottom:14px">🎫 Histórico de Presenças</div>
-      ${minhasPresencas.length === 0
-      ? '<div class="text-center text-muted" style="padding:20px">Nenhuma presença registrada.</div>'
-      : `<div class="table-wrap"><table>
-            <thead><tr><th>Data</th><th>Hora</th><th>Ticket</th><th>Módulo</th></tr></thead>
-            <tbody>${minhasPresencas.sort((a, b) => b.data_aula.localeCompare(a.data_aula)).map(p => {
-        const mod = _modulos.find(m => m.id === p.modulo_id);
-        return `<tr>
-                <td>${fmtDate(p.data_aula)}</td>
-                <td>${p.hora_confirmacao}</td>
-                <td><code style="color:var(--gold);letter-spacing:3px">${p.ticket_codigo}</code></td>
-                <td>${mod ? mod.nome : '—'}</td>
-              </tr>`;
-      }).join('')}</tbody>
-           </table></div>`}
+      <div class="section-title" style="font-size:1rem;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">
+        <span>🎫 Histórico de Aulas e Presenças</span>
+        <small class="text-muted" style="font-weight:400">Clique para alternar presença</small>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Módulo</th>
+              <th>Status</th>
+              <th style="text-align:center">Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${aulasRealizadas.sort((a, b) => b.data.localeCompare(a.data)).map(a => {
+        const pres = minhasPresencas.find(p => p.data_aula === a.data);
+        const mod = _modulos.find(m => m.id === a.modulo_id);
+        const stClass = pres ? 'badge-green' : 'badge-red';
+        const stLabel = pres ? '✅ Presente' : '❌ Ausente';
+
+        return `
+                <tr>
+                  <td>${fmtDate(a.data)}</td>
+                  <td>${mod ? mod.nome : '—'}</td>
+                  <td><span class="badge ${stClass}">${stLabel}</span></td>
+                  <td style="text-align:center">
+                    ${pres
+            ? `<button class="btn btn-danger btn-sm" onclick="manusearPresencaManual('${alunoId}', '${a.id}', '${a.data}', true)" title="Remover Presença">🗑️ Remover</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="manusearPresencaManual('${alunoId}', '${a.id}', '${a.data}', false)" title="Lançar Presença">✅ Lançar</button>`
+          }
+                  </td>
+                </tr>`;
+      }).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>`;
 }
+
+// ---- Lógica de Lançamento Manual (Admin) ----
+
+async function manusearPresencaManual(alunoId, aulaId, dataAula, jaPresente) {
+  const lbl = jaPresente ? 'REMOVER' : 'LANÇAR';
+  if (!confirm(`Deseja ${lbl} presença manual para este aluno nesta aula?`)) return;
+
+  try {
+    toast('⏳ Processando...', 'info');
+    await carregarPresencas(true); // Carregar as mais recentes
+
+    if (jaPresente) {
+      // Remover
+      _presencas = _presencas.filter(p => !(p.aluno_id === alunoId && p.data_aula === dataAula));
+    } else {
+      // Adicionar
+      const aula = _aulas.find(a => a.id === aulaId);
+      const ticket = await gerarTicket(alunoId, dataAula, aula ? aula.codigo_dia : 'ADMIN');
+      const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      _presencas.push({
+        id: 'man' + genId(),
+        aluno_id: alunoId,
+        data_aula: dataAula,
+        hora_confirmacao: hora,
+        ticket_codigo: ticket,
+        modulo_id: aula ? aula.modulo_id : ''
+      });
+    }
+
+    const headers = ['id', 'aluno_id', 'data_aula', 'hora_confirmacao', 'ticket_codigo', 'modulo_id'];
+    const csv = serializeCsv(headers, _presencas);
+    await ghWriteFile('presencas.csv', csv, `Presença manual: ${alunoId} em ${dataAula}`);
+
+    toast('Sucesso! Registro atualizado. 🎉', 'success');
+    renderDashAluno(alunoId);
+  } catch (e) {
+    toast('Erro: ' + e.message, 'error');
+  }
+}
+
+// Exporta para o escopo global
+window.manusearPresencaManual = manusearPresencaManual;
