@@ -391,6 +391,18 @@
                 <button class="btn btn-outline" onclick="finExportarCsv()">⬇️ Exportar CSV</button>
             </div>
 
+            <!-- Dashboard Financeiro (Gráfico) -->
+            <div class="card" style="margin-bottom:28px">
+                <div
+                    style="font-weight:700;margin-bottom:16px;font-size:1rem;display:flex;justify-content:space-between;align-items:center">
+                    <span>📈 Comparativo Mensal (Arrecadação)</span>
+                    <small class="text-muted" style="font-weight:400">Total acumulado por mês</small>
+                </div>
+                <div style="height:300px;position:relative">
+                    <canvas id="fin-chart"></canvas>
+                </div>
+            </div>
+
             <!-- Tabela por aluno -->
             <div class="card" style="margin-bottom:28px">
                 <div style="font-weight:700;margin-bottom:16px;font-size:1rem">👥 Situação por Aluno</div>
@@ -419,17 +431,17 @@
     </div>
 
     <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
-    <script src="js/config.js?v=4"></script>
-    <script src="js/github.js?v=4"></script>
-    <script src="js/csv.js?v=4"></script>
-    <script src="js/admin-auth.js?v=4"></script>
-    <script src="js/alunos.js?v=4"></script>
-    <script src="js/modulos.js?v=4"></script>
-    <script src="js/aulas.js?v=4"></script>
-    <script src="js/checkin.js?v=4"></script>
-    <script src="js/financas.js?v=4"></script>
-    <script src="js/dashboard.js?v=4"></script>
-    <script src="js/app.js?v=4"></script>
+    <script src="js/config.js?v=5"></script>
+    <script src="js/github.js?v=5"></script>
+    <script src="js/csv.js?v=5"></script>
+    <script src="js/admin-auth.js?v=5"></script>
+    <script src="js/alunos.js?v=5"></script>
+    <script src="js/modulos.js?v=5"></script>
+    <script src="js/aulas.js?v=5"></script>
+    <script src="js/checkin.js?v=5"></script>
+    <script src="js/financas.js?v=5"></script>
+    <script src="js/dashboard.js?v=5"></script>
+    <script src="js/app.js?v=5"></script>
 
     <script>
         // Ativa classes display corretas (as pages usam display:none no CSS)

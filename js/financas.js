@@ -8,6 +8,7 @@
 const VALOR_MENSALIDADE = 80;
 const PAGAMENTOS_HEADERS = ['id', 'aluno_id', 'mes_ref', 'valor', 'data_pagamento', 'confirmado_por'];
 let _pagamentos = [];
+let _finChart = null;
 
 // ─── Carregamento ───────────────────────────────────────────
 async function finCarregarPagamentos(force = false) {
@@ -42,6 +43,7 @@ async function finCarregar() {
     try {
         await Promise.all([carregarAlunos(true), finCarregarPagamentos(true)]);
         finRenderCards(mesRef);
+        finRenderGrafico(); // Renderiza o gráfico comparativo
         finRenderTabela(mesRef);
         finRenderHistorico();
     } catch (e) {
@@ -78,6 +80,81 @@ function finCard(titulo, valor, cor) {
         <div style="font-size:0.8rem;color:var(--text2);margin-bottom:6px">${titulo}</div>
         <div style="font-size:1.6rem;font-weight:800;color:${cor}">${valor}</div>
     </div>`;
+}
+
+// ─── Gráfico Comparativo ─────────────────────────────────────
+function finRenderGrafico() {
+    const ctx = document.getElementById('fin-chart');
+    if (!ctx) return;
+
+    // Agrupa pagamentos por mês para o gráfico (últimos 12 meses)
+    const arrecadacaoPorMes = {};
+    _pagamentos.forEach(p => {
+        arrecadacaoPorMes[p.mes_ref] = (arrecadacaoPorMes[p.mes_ref] || 0) + parseFloat(p.valor || VALOR_MENSALIDADE);
+    });
+
+    // Ordena meses chronologicamente
+    const meses = Object.keys(arrecadacaoPorMes).sort().slice(-12);
+    const valores = meses.map(m => arrecadacaoPorMes[m]);
+    const labels = meses.map(m => finFormatMes(m));
+
+    if (_finChart) _finChart.destroy();
+
+    _finChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Arrecadação R$',
+                data: valores,
+                borderColor: '#7c5cfc',
+                backgroundColor: 'rgba(124, 92, 252, 0.1)',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#f5c518',
+                pointBorderColor: '#fff',
+                pointRadius: 5,
+                pointHoverRadius: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#131629',
+                    titleColor: '#9d80ff',
+                    bodyColor: '#fff',
+                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderWidth: 1,
+                    displayColors: false,
+                    callbacks: {
+                        label: (ctx) => ` R$ ${ctx.raw.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: {
+                        color: '#9096b0',
+                        font: { size: 11 },
+                        callback: (v) => 'R$ ' + v
+                    }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: {
+                        color: '#9096b0',
+                        font: { size: 11 }
+                    }
+                }
+            }
+        }
+    });
 }
 
 // ─── Tabela de alunos x pagamento no mês ───────────────────
