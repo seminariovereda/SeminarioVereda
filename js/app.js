@@ -15,7 +15,7 @@ function navigate(page, param) {
 
     if (page === 'alunos') carregarAlunos().then(renderAlunos);
     else if (page === 'modulos') carregarModulos().then(renderModulos);
-    else if (page === 'aulas') Promise.all([carregarModulos(), carregarAulas()]).then(renderAulas);
+    else if (page === 'aulas') Promise.all([carregarModulos(), carregarAulas(), carregarAlunos(), carregarPresencas()]).then(renderAulas);
     else if (page === 'financas') initFinancas();
     else if (page === 'dash-turma') renderDashTurma();
     else if (page === 'dash-aluno') { _currentDashAlunoId = param; renderDashAluno(param); }

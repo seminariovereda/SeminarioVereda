@@ -67,14 +67,62 @@ function renderAulas() {
         ${modulo && modulo.professor ? `<div class="text-sm" style="color:var(--primary-light);margin-top:2px">🎤 ${modulo.professor}</div>` : ''}
         <div class="text-sm text-muted">${a.hora_inicio} → ${a.hora_fim} &bull; Código: <code style="color:var(--gold)">${a.codigo_dia}</code></div>
       </div>
-      <div class="flex gap-2">
-        <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar para WhatsApp">🟢</button>
-        <button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copiado!','success'))" title="Copiar link">📋</button>
-        <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
-        <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
-      </div>
-    </div>`;
+        <div class="flex gap-2">
+          <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')" title="Ver presentes">👥</button>
+          <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar para WhatsApp">🟢</button>
+          <button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copiado!','success'))" title="Copiar link">📋</button>
+          <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
+        </div>
+      </div>`;
     }).join('');
+}
+
+// ---- Funções de Apoio ----
+
+function aulaVerPresentes(aulaId) {
+    const a = _aulas.find(x => x.id === aulaId);
+    if (!a) return;
+
+    document.getElementById('modal-presentes-title').textContent = `Presentes: ${fmtDate(a.data)}`;
+    document.getElementById('modal-presentes').classList.add('open');
+    const el = document.getElementById('presentes-lista');
+    el.innerHTML = '<div class="text-center">🔍 Buscando presenças...</div>';
+
+    // Filtra presenças desta data (e módulo se houver)
+    const pres = _presencas.filter(p => {
+        // Se a aula tem modulo_id, tenta bater. Caso contrário apenas a data.
+        if (a.modulo_id && p.modulo_id) {
+            return p.data_aula === a.data && p.modulo_id === a.modulo_id;
+        }
+        return p.data_aula === a.data;
+    });
+
+    if (pres.length === 0) {
+        el.innerHTML = '<div class="text-center text-muted" style="padding:20px">Ninguém registrado nesta aula ainda.</div>';
+        return;
+    }
+
+    // Mapeia para alunos
+    const lista = pres.map(p => {
+        const aluno = _alunos.find(al => al.id === p.aluno_id);
+        return {
+            nome: aluno ? aluno.nome : 'Aluno desconhecido',
+            foto: aluno ? aluno.foto_url : '',
+            hora: p.hora_confirmacao || '--'
+        };
+    }).sort((x, y) => x.nome.localeCompare(y.nome));
+
+    el.innerHTML = lista.map(al => `
+    <div class="flex flex-center justify-between" style="padding:10px 12px;border-bottom:1px solid var(--border)">
+      <div class="flex flex-center gap-3">
+        ${avatarHtml(al.nome, al.foto, 36)}
+        <div>
+          <div style="font-weight:600;font-size:0.9rem">${al.nome}</div>
+          <div class="text-xs text-muted">Confirmado às ${al.hora}</div>
+        </div>
+      </div>
+    </div>`).join('');
 }
 
 function aulaEnviarWpp(link, data) {
