@@ -20,7 +20,7 @@ async function renderDashTurma() {
   if (!el) return;
   el.innerHTML = `<div class="text-center text-muted" style="padding:40px">⏳ Carregando dados...</div>`;
 
-  await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas()]);
+  await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas(), carregarModulos()]);
 
   const hoje = new Date().toISOString().slice(0, 10);
   const aulasRealizadas = _aulas.filter(a => a.data <= hoje);
@@ -113,7 +113,7 @@ async function renderDashAluno(alunoId) {
   if (!el) return;
   el.innerHTML = `<div class="text-center text-muted" style="padding:40px">⏳ Carregando...</div>`;
 
-  await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas()]);
+  await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas(), carregarModulos()]);
 
   const aluno = _alunos.find(a => a.id === alunoId);
   if (!aluno) { el.innerHTML = '<div class="text-center">Aluno não encontrado.</div>'; return; }
