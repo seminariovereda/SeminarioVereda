@@ -131,7 +131,14 @@
                         <small id="alunos-count"
                             style="font-size:0.78rem;color:var(--text2);background:var(--card);padding:3px 10px;border-radius:99px;margin-left:8px"></small>
                     </h2>
-                    <button class="btn btn-primary" onclick="alunoNovoForm()">+ Novo Aluno</button>
+                    <div class="flex gap-2">
+                        <!-- Toggle de Visualização -->
+                        <div style="display:flex;background:var(--card);padding:4px;border-radius:var(--radius-sm);border:1px solid var(--border);gap:4px">
+                            <button id="btn-view-grid" class="btn btn-sm btn-primary" onclick="setAlunosViewMode('grid')" title="Visualização em Cards">🗂️ Cards</button>
+                            <button id="btn-view-list" class="btn btn-sm btn-outline" style="border:none" onclick="setAlunosViewMode('list')" title="Visualização em Lista">📜 Lista</button>
+                        </div>
+                        <button class="btn btn-primary" onclick="alunoNovoForm()">+ Novo Aluno</button>
+                    </div>
                 </div>
                 <div class="search-bar">
                     <input type="search" id="alunos-search" placeholder="🔍 Buscar por nome, e-mail ou bairro..."
@@ -139,6 +146,16 @@
                 </div>
                 <div class="table-wrap" style="display:none">
                     <table>
+                        <thead>
+                            <tr>
+                                <th>Foto</th>
+                                <th>Nome</th>
+                                <th>Bairro</th>
+                                <th>Telefone</th>
+                                <th>Cadastro</th>
+                                <th style="text-align:center">Ações</th>
+                            </tr>
+                        </thead>
                         <tbody id="alunos-tbody"></tbody>
                     </table>
                 </div>
