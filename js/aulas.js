@@ -52,6 +52,16 @@ function renderAulas() {
         const meses = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
         const link = getLinkCheckin(a.id, a.codigo_dia);
 
+        // Calcula quantidade de presentes
+        const qtePresentes = _presencas.filter(p => {
+            if (a.modulo_id && p.modulo_id) return p.data_aula === a.data && p.modulo_id === a.modulo_id;
+            return p.data_aula === a.data;
+        }).length;
+
+        const infoPresenca = (ehHoje || passada)
+            ? `<span class="badge" style="background:rgba(124,92,252,0.1);color:var(--primary-light);margin-left:8px;font-weight:600">👥 ${qtePresentes}</span>`
+            : '';
+
         return `
     <div class="aula-item" style="${ehHoje ? 'border-left:3px solid var(--gold);padding-left:12px' : ''}">
       <div class="aula-date">
@@ -61,6 +71,7 @@ function renderAulas() {
       <div style="flex:1">
         <div style="font-weight:600;${passada ? 'color:var(--text2)' : ''}">
           ${ehHoje ? '🔴 ' : ''}${modulo ? modulo.nome : 'Sem módulo'}
+          ${infoPresenca}
           ${ehHoje ? '<span class="badge badge-gold" style="margin-left:8px">HOJE</span>' : ''}
           ${passada && !ehHoje ? '<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text2);margin-left:8px">Encerrada</span>' : ''}
         </div>
@@ -84,11 +95,6 @@ function aulaVerPresentes(aulaId) {
     const a = _aulas.find(x => x.id === aulaId);
     if (!a) return;
 
-    document.getElementById('modal-presentes-title').textContent = `Presentes: ${fmtDate(a.data)}`;
-    document.getElementById('modal-presentes').classList.add('open');
-    const el = document.getElementById('presentes-lista');
-    el.innerHTML = '<div class="text-center">🔍 Buscando presenças...</div>';
-
     // Filtra presenças desta data (e módulo se houver)
     const pres = _presencas.filter(p => {
         // Se a aula tem modulo_id, tenta bater. Caso contrário apenas a data.
@@ -97,6 +103,16 @@ function aulaVerPresentes(aulaId) {
         }
         return p.data_aula === a.data;
     });
+
+    document.getElementById('modal-presentes-title').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-right:30px">
+            <span>Presentes: ${fmtDate(a.data)}</span>
+            <span class="badge badge-gold">${pres.length} alunos</span>
+        </div>
+    `;
+
+    document.getElementById('modal-presentes').classList.add('open');
+    const el = document.getElementById('presentes-lista');
 
     if (pres.length === 0) {
         el.innerHTML = '<div class="text-center text-muted" style="padding:20px">Ninguém registrado nesta aula ainda.</div>';
