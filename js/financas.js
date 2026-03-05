@@ -324,3 +324,22 @@ function finFormatMes(mesRef) {
     const nomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
     return `${nomes[parseInt(mes, 10) - 1] || mes}/${ano}`;
 }
+
+// ─── Toggle da lista de alunos ──────────────────────────────
+function toggleFinAlunos() {
+    const container = document.getElementById('fin-alunos-container');
+    const btn = document.getElementById('btn-toggle-fin');
+    if (!container || !btn) return;
+
+    if (container.style.display === 'none') {
+        container.style.display = 'block';
+        btn.innerHTML = '📁 Recolher Lista';
+        btn.classList.remove('btn-outline');
+        btn.classList.add('btn-primary');
+    } else {
+        container.style.display = 'none';
+        btn.innerHTML = '📂 Mostrar Lista';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-outline');
+    }
+}

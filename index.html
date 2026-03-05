@@ -20,7 +20,7 @@
             <div class="nav-brand" style="display:flex;align-items:center;gap:12px;">
                 <img src="https://media-gig4-2.cdn.whatsapp.net/v/t61.24694-24/643542853_1278885100773838_585093607075480673_n.jpg?stp=dst-jpg_s96x96_tt6&ccb=11-4&oh=01_Q5Aa3wGSlNz4y-TQlJgePP1iHQum-XliBcc9Zt7t85uKwrwp7g&oe=69B55A22&_nc_sid=5e03e0&_nc_cat=105"
                     alt="Seminário Veredas" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">
-                Seminário Veredas v.7
+                Seminário Veredas v.8
             </div>
             <div class="nav-links">
                 <button class="nav-btn" data-page="alunos" onclick="navigate('alunos')">👥 Alunos</button>
@@ -401,57 +401,64 @@
 
             <!-- Tabela por aluno -->
             <div class="card" style="margin-bottom:28px">
-                <div style="font-weight:700;margin-bottom:16px;font-size:1rem">👥 Situação por Aluno</div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Aluno</th>
-                                <th>Mensalidade</th>
-                                <th style="text-align:center">Status</th>
-                                <th style="text-align:center">Ação</th>
-                            </tr>
-                        </thead>
-                        <tbody id="fin-tbody"></tbody>
-                    </table>
+                <div
+                    style="font-weight:700;margin-bottom:16px;font-size:1rem;display:flex;justify-content:space-between;align-items:center">
+                    <span>👥 Situação por Aluno</span>
+                    <button class="btn btn-outline btn-sm" onclick="toggleFinAlunos()" id="btn-toggle-fin">📂 Mostrar
+                        Lista</button>
+                </div>
+                <div id="fin-alunos-container" style="display:none;margin-top:16px">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Aluno</th>
+                                    <th>Mensalidade</th>
+                                    <th style="text-align:center">Status</th>
+                                    <th style="text-align:center">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fin-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Histórico geral de pagamentos -->
+                <div class="card">
+                    <div style="font-weight:700;margin-bottom:16px;font-size:1rem">📋 Histórico de Pagamentos</div>
+                    <div id="fin-historico" class="text-muted text-sm" style="text-align:center;padding:20px">Selecione
+                        um
+                        mês e clique em Atualizar.</div>
                 </div>
             </div>
-
-            <!-- Histórico geral de pagamentos -->
-            <div class="card">
-                <div style="font-weight:700;margin-bottom:16px;font-size:1rem">📋 Histórico de Pagamentos</div>
-                <div id="fin-historico" class="text-muted text-sm" style="text-align:center;padding:20px">Selecione um
-                    mês e clique em Atualizar.</div>
-            </div>
         </div>
-    </div>
 
-    <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
-    <script src="js/config.js?v=7"></script>
-    <script src="js/github.js?v=7"></script>
-    <script src="js/csv.js?v=7"></script>
-    <script src="js/admin-auth.js?v=7"></script>
-    <script src="js/alunos.js?v=7"></script>
-    <script src="js/modulos.js?v=7"></script>
-    <script src="js/aulas.js?v=7"></script>
-    <script src="js/checkin.js?v=7"></script>
-    <script src="js/financas.js?v=7"></script>
-    <script src="js/dashboard.js?v=7"></script>
-    <script src="js/app.js?v=7"></script>
+        <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
+        <script src="js/config.js?v=8"></script>
+        <script src="js/github.js?v=8"></script>
+        <script src="js/csv.js?v=8"></script>
+        <script src="js/admin-auth.js?v=8"></script>
+        <script src="js/alunos.js?v=8"></script>
+        <script src="js/modulos.js?v=8"></script>
+        <script src="js/aulas.js?v=8"></script>
+        <script src="js/checkin.js?v=8"></script>
+        <script src="js/financas.js?v=8"></script>
+        <script src="js/dashboard.js?v=8"></script>
+        <script src="js/app.js?v=8"></script>
 
-    <script>
-        // Ativa classes display corretas (as pages usam display:none no CSS)
-        document.querySelectorAll('.page').forEach(p => {
-            p.style.display = p.classList.contains('active') ? '' : 'none';
-        });
-        // Observer para manter display correto ao navegar
-        const pageObs = new MutationObserver(() => {
+        <script>
+            // Ativa classes display corretas (as pages usam display:none no CSS)
             document.querySelectorAll('.page').forEach(p => {
                 p.style.display = p.classList.contains('active') ? '' : 'none';
             });
-        });
-        document.querySelectorAll('.page').forEach(p => pageObs.observe(p, { attributes: true, attributeFilter: ['class'] }));
-    </script>
+            // Observer para manter display correto ao navegar
+            const pageObs = new MutationObserver(() => {
+                document.querySelectorAll('.page').forEach(p => {
+                    p.style.display = p.classList.contains('active') ? '' : 'none';
+                });
+            });
+            document.querySelectorAll('.page').forEach(p => pageObs.observe(p, { attributes: true, attributeFilter: ['class'] }));
+        </script>
 
 </body>
 

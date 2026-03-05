@@ -126,7 +126,7 @@ function aulaEditar(id) {
     f.data.value = a.data;
     f.hora_inicio.value = a.hora_inicio || '19:30';
     f.hora_fim.value = a.hora_fim || '21:00';
-    f.modulo_id.value = a.modulo_id || '';
+    document.getElementById('form-aula-modulo').value = a.modulo_id || '';
     // preenche select de módulos
     preencherSelectModulos('form-aula-modulo');
     document.getElementById('modal-aula-title').textContent = 'Editar Aula';
