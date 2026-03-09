@@ -342,23 +342,23 @@ async function aulaImprimirPresentes(aulaId) {
         <head>
             <title>Chamada - ${fmtDate(a.data)} - ${mod.nome}</title>
             <style>
-                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #333; line-height: 1.2; font-size: 0.85rem; }
+                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #333; line-height: 1.2; font-size: 1.05rem; }
                 .header { text-align: center; border-bottom: 2px solid #1a1040; padding-bottom: 10px; margin-bottom: 15px; }
-                h1 { margin: 0; color: #1a1040; font-size: 1.4rem; }
-                .info { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 15px; font-size: 0.85rem; }
+                h1 { margin: 0; color: #1a1040; font-size: 1.6rem; }
+                .info { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 15px; font-size: 1.05rem; }
                 .info-item { background: #f8f9fa; padding: 6px 10px; border-radius: 4px; border: 1px solid #eee; }
-                .label { font-weight: bold; color: #444; font-size: 0.75rem; text-transform: uppercase; margin-right: 6px; }
+                .label { font-weight: bold; color: #444; font-size: 0.95rem; text-transform: uppercase; margin-right: 6px; }
                 
                 table { width: 100%; border-collapse: collapse; margin-top: 5px; }
-                th, td { border: 1px solid #ccc; padding: 2px 8px; text-align: left; font-size: 0.82rem; }
-                th { background: #f2f2f2; font-weight: bold; text-transform: uppercase; font-size: 0.75rem; }
+                th, td { border: 1px solid #ccc; padding: 3px 8px; text-align: left; font-size: 1.02rem; }
+                th { background: #f2f2f2; font-weight: bold; text-transform: uppercase; font-size: 0.95rem; }
                 tr:nth-child(even) { background-color: #f9f9f9; }
                 
-                .status-p { color: #155724; font-weight: bold; font-size: 0.75rem; }
-                .status-a { color: #721c24; font-size: 0.75rem; }
+                .status-p { color: #155724; font-weight: bold; font-size: 0.95rem; }
+                .status-a { color: #721c24; font-size: 0.95rem; }
                 
-                .stats { margin-top: 15px; display: flex; gap: 20px; font-weight: bold; border-top: 1px solid #ddd; padding-top: 10px; font-size: 0.9rem; }
-                .footer { margin-top: 30px; text-align: center; font-size: 0.7rem; color: #999; }
+                .stats { margin-top: 15px; display: flex; gap: 20px; font-weight: bold; border-top: 1px solid #ddd; padding-top: 10px; font-size: 1.1rem; }
+                .footer { margin-top: 30px; text-align: center; font-size: 0.85rem; color: #999; }
                 
                 @media print {
                     .no-print { display: none; }
