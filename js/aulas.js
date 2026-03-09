@@ -113,8 +113,11 @@ function aulaVerPresentes(aulaId) {
 
     document.getElementById('modal-presentes-title').innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-right:30px">
-            <span>Presentes: ${fmtDate(a.data)}</span>
-            <span class="badge badge-gold">${pres.length} alunos</span>
+            <div>
+                <span style="display:block;font-size:1rem">Presentes: ${fmtDate(a.data)}</span>
+                <span class="badge badge-gold">${pres.length} alunos</span>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="aulaImprimirPresentes('${aulaId}')" style="margin-right:10px">🖨️ Imprimir Lista</button>
         </div>
     `;
 
@@ -317,4 +320,101 @@ async function aulaSalvarForm(e) {
     } catch (err) {
         toast('Erro: ' + err.message, 'error');
     } finally { btn.disabled = false; }
+}
+async function aulaImprimirPresentes(aulaId) {
+    const a = _aulas.find(x => x.id === aulaId);
+    if (!a) return;
+    const mod = _modulos.find(m => m.id === a.modulo_id) || { nome: 'Sem módulo', professor: '-' };
+
+    // Filtra presenças desta data (e módulo se houver)
+    const presIds = new Set(_presencas
+        .filter(p => a.modulo_id && p.modulo_id ? (p.data_aula === a.data && p.modulo_id === a.modulo_id) : p.data_aula === a.data)
+        .map(p => p.aluno_id)
+    );
+
+    const alunosOrdenados = [..._alunos].sort((x, y) => x.nome.localeCompare(y.nome));
+    const presentes = alunosOrdenados.filter(al => presIds.has(al.id));
+    const ausentes = alunosOrdenados.filter(al => !presIds.has(al.id));
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html>
+        <head>
+            <title>Chamada - ${fmtDate(a.data)} - ${mod.nome}</title>
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 30px; color: #333; line-height: 1.4; }
+                .header { text-align: center; border-bottom: 2px solid #1a1040; padding-bottom: 15px; margin-bottom: 25px; }
+                h1 { margin: 0; color: #1a1040; font-size: 1.6rem; }
+                .info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; font-size: 0.95rem; }
+                .info-item { background: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
+                .label { font-weight: bold; color: #666; font-size: 0.8rem; text-transform: uppercase; display: block; }
+                
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; font-size: 0.9rem; }
+                th { background: #f2f2f2; font-weight: bold; }
+                
+                .status-p { color: #155724; font-weight: bold; }
+                .status-a { color: #721c24; }
+                
+                .stats { margin-top: 30px; display: flex; gap: 20px; font-weight: bold; border-top: 1px solid #ddd; padding-top: 15px; }
+                .footer { margin-top: 50px; text-align: center; font-size: 0.8rem; color: #999; }
+                
+                @media print {
+                    .no-print { display: none; }
+                    body { padding: 0; }
+                    @page { margin: 1.5cm; }
+                }
+                .btn-print { background: #7c5cfc; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+            </style>
+        </head>
+        <body>
+            <div class="no-print" style="text-align:right; margin-bottom: 20px;">
+                <button class="btn-print" onclick="window.print()">🖨️ Imprimir Chamada</button>
+            </div>
+            
+            <div class="header">
+                <h1>Seminário Veredas - Lista de Presença</h1>
+            </div>
+
+            <div class="info">
+                <div class="info-item"><span class="label">Módulo</span>${mod.nome}</div>
+                <div class="info-item"><span class="label">Professor</span>${mod.professor}</div>
+                <div class="info-item"><span class="label">Data da Aula</span>${fmtDate(a.data)}</div>
+                <div class="info-item"><span class="label">Horário</span>${a.hora_inicio} às ${a.hora_fim}</div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 70%">Nome do Aluno</th>
+                        <th style="text-align: center">Parecer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${alunosOrdenados.map(al => {
+        const isPresent = presIds.has(al.id);
+        return `
+                        <tr>
+                            <td style="font-weight: 500">${al.nome}</td>
+                            <td style="text-align: center" class="${isPresent ? 'status-p' : 'status-a'}">
+                                ${isPresent ? '✅ Presente' : '❌ Ausente'}
+                            </td>
+                        </tr>`;
+    }).join('')}
+                </tbody>
+            </table>
+
+            <div class="stats">
+                <span>Total de Alunos: ${alunosOrdenados.length}</span>
+                <span style="color: #155724">Presentes: ${presentes.length}</span>
+                <span style="color: #721c24">Ausentes: ${ausentes.length}</span>
+            </div>
+
+            <div class="footer">
+                Documento gerado em ${new Date().toLocaleString('pt-BR')} &bull; Seminário Veredas
+            </div>
+        </body>
+        </html>
+    `);
+    win.document.close();
 }
