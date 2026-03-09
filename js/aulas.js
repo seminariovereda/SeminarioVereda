@@ -350,8 +350,9 @@ async function aulaImprimirPresentes(aulaId) {
                 .label { font-weight: bold; color: #666; font-size: 0.9rem; text-transform: uppercase; display: block; }
                 
                 table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                th, td { border: 1px solid #ddd; padding: 12px 14px; text-align: left; font-size: 1.1rem; }
+                th, td { border: 1px solid #ddd; padding: 6px 14px; text-align: left; font-size: 1.1rem; }
                 th { background: #f2f2f2; font-weight: bold; }
+                tr:nth-child(even) { background-color: #f9f9f9; }
                 
                 .status-p { color: #155724; font-weight: bold; }
                 .status-a { color: #721c24; }
@@ -363,6 +364,7 @@ async function aulaImprimirPresentes(aulaId) {
                     .no-print { display: none; }
                     body { padding: 0; }
                     @page { margin: 1.5cm; }
+                    tr:nth-child(even) { background-color: #f9f9f9 !important; -webkit-print-color-adjust: exact; }
                 }
                 .btn-print { background: #7c5cfc; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; }
             </style>
