@@ -113,7 +113,12 @@ async function renderFrequenciaAluno(aluno) {
 
   wrap.innerHTML = `
     <div style="text-align:center;margin-bottom:20px">
-      <div style="font-size:1.8rem">👋</div>
+      <div style="margin-bottom:12px;display:flex;justify-content:center">
+        ${aluno.foto_url
+      ? `<img src="${aluno.foto_url}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid var(--primary);box-shadow:var(--glow)" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+      : ''}
+        <div style="display:${aluno.foto_url ? 'none' : 'flex'};width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#f5c518);align-items:center;justify-content:center;font-size:1.6rem;font-weight:800;color:#fff;border:3px solid var(--primary);box-shadow:var(--glow)">${(aluno.nome || '?').charAt(0).toUpperCase()}</div>
+      </div>
       <h3 style="font-weight:700;margin:6px 0">Olá, ${aluno.nome.split(' ')[0]}!</h3>
       <div class="flex flex-center gap-2" style="justify-content:center;margin-top:8px">
         <span class="text-sm text-muted">Seu histórico de frequência</span>
@@ -309,9 +314,14 @@ async function processarCheckin(aluno) {
         ${modulo ? `<div class="badge badge-purple" style="margin-top:6px">${modulo.nome}</div>` : ''}
         ${modulo && modulo.professor ? `<div class="text-sm" style="margin-top:8px;color:var(--text2)">👨‍🏫 ${modulo.professor}</div>` : ''}
       </div>
-      <div style="background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:20px;text-align:center">
-        <div style="font-size:0.85rem;color:var(--text2)">Confirmando como</div>
-        <div style="font-weight:700;font-size:1.1rem;margin-top:4px">${aluno.nome}</div>
+      <div style="background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px">
+        ${aluno.foto_url
+        ? `<img src="${aluno.foto_url}" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--primary)" onerror="this.style.display='none'">`
+        : ''}
+        <div>
+          <div style="font-size:0.85rem;color:var(--text2)">Confirmando como</div>
+          <div style="font-weight:700;font-size:1.1rem;margin-top:2px">${aluno.nome}</div>
+        </div>
       </div>
       <button class="btn-confirm" id="btn-confirmar" onclick="confirmarPresencaFinal('${aula.id}','${aula.data}','${aula.codigo_dia}','${aula.modulo_id || ''}')">
         ✅ Confirmar Minha Presença
@@ -354,8 +364,12 @@ async function exibirTicket(aluno, ticket, hora, aula) {
       <h3 style="font-weight:800;color:var(--success);margin-top:8px">Presença Confirmada!</h3>
     </div>
     <div class="ticket">
-      <div style="font-size:1.3rem">🎫</div>
-      <div style="font-weight:700;font-size:1.1rem;margin-top:6px">${aluno.nome}</div>
+      <div style="margin-bottom:10px">
+        ${aluno.foto_url
+      ? `<img src="${aluno.foto_url}" style="width:50px;height:50px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)" onerror="this.style.display='none'">`
+      : '<div style="font-size:1.3rem">🎫</div>'}
+      </div>
+      <div style="font-weight:700;font-size:1.1rem;margin-top:4px">${aluno.nome}</div>
       <div class="text-sm text-muted" style="margin:4px 0">${fmtDate(data)} &bull; ${hora}</div>
       <div class="ticket-code">${ticket}</div>
       <div class="ticket-info">Seminário Veredas &bull; Comprovante de Presença</div>

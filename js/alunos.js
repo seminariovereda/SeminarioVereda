@@ -105,7 +105,7 @@ function renderAlunos(filter = '') {
     } else {
         tbody.innerHTML = rows.map(a => {
             const dataFmt = a.data_cadastro ? fmtDate(a.data_cadastro) : '';
-            const fotoMini = a.foto_url 
+            const fotoMini = a.foto_url
                 ? `<img src="${a.foto_url}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--primary)" onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'">`
                 : `<div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--gold));display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:#fff">${(a.nome || '?').charAt(0).toUpperCase()}</div>`;
 
@@ -211,4 +211,71 @@ async function alunoSalvarForm(e) {
         btn.disabled = false;
         btn.textContent = 'Salvar Aluno';
     }
+}
+
+function imprimirAlunos() {
+    const list = _alunos.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+    if (list.length === 0) { toast('Nenhum aluno para imprimir.', 'warn'); return; }
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html>
+        <head>
+            <title>Lista de Alunos - Seminário Veredas</title>
+            <style>
+                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; color: #333; }
+                h1 { text-align: center; color: #1a1040; margin-bottom: 5px; }
+                p.meta { text-align: center; color: #666; font-size: 0.9rem; margin-bottom: 30px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                th, td { border: 1px solid #ddd; padding: 12px 8px; text-align: left; font-size: 0.85rem; }
+                th { background-color: #f2f2f2; font-weight: bold; text-transform: uppercase; }
+                tr:nth-child(even) { background-color: #fafafa; }
+                .foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1px solid #ccc; }
+                @media print {
+                    .no-print { display: none; }
+                    body { padding: 0; }
+                    @page { margin: 1cm; }
+                }
+                .btn-print {
+                    background: #7c5cfc; color: white; border: none; padding: 10px 20px;
+                    border-radius: 5px; cursor: pointer; font-weight: bold; margin-bottom: 20px;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="no-print" style="text-align:right">
+                <button class="btn-print" onclick="window.print()">🖨️ Imprimir Agora</button>
+            </div>
+            <h1>Seminário Veredas</h1>
+            <p class="meta">Lista Geral de Alunos &bull; ${new Date().toLocaleDateString('pt-BR')} &bull; ${list.length} Alunos</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width:50px">Foto</th>
+                        <th>Nome</th>
+                        <th>Bairro</th>
+                        <th>Telefone</th>
+                        <th>E-mail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${list.map(a => `
+                        <tr>
+                            <td>
+                                ${a.foto_url
+            ? `<img src="${a.foto_url}" class="foto" onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'">`
+            : `<div style="width:40px;height:40px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:0.8rem">${(a.nome || '?').charAt(0).toUpperCase()}</div>`}
+                            </td>
+                            <td style="font-weight:600">${a.nome}</td>
+                            <td>${a.bairro || '-'}</td>
+                            <td>${a.telefone || '-'}</td>
+                            <td>${a.email || '-'}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </body>
+        </html>
+    `);
+    win.document.close();
 }
