@@ -342,22 +342,22 @@ async function aulaImprimirPresentes(aulaId) {
         <head>
             <title>Chamada - ${fmtDate(a.data)} - ${mod.nome}</title>
             <style>
-                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 30px; color: #333; line-height: 1.4; }
+                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 30px; color: #333; line-height: 1.4; font-size: 1.1rem; }
                 .header { text-align: center; border-bottom: 2px solid #1a1040; padding-bottom: 15px; margin-bottom: 25px; }
                 h1 { margin: 0; color: #1a1040; font-size: 1.6rem; }
-                .info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; font-size: 0.95rem; }
-                .info-item { background: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
-                .label { font-weight: bold; color: #666; font-size: 0.8rem; text-transform: uppercase; display: block; }
+                .info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; font-size: 1.1rem; }
+                .info-item { background: #f8f9fa; padding: 12px; border-radius: 5px; border: 1px solid #eee; }
+                .label { font-weight: bold; color: #666; font-size: 0.9rem; text-transform: uppercase; display: block; }
                 
                 table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-                th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; font-size: 0.9rem; }
+                th, td { border: 1px solid #ddd; padding: 12px 14px; text-align: left; font-size: 1.1rem; }
                 th { background: #f2f2f2; font-weight: bold; }
                 
                 .status-p { color: #155724; font-weight: bold; }
                 .status-a { color: #721c24; }
                 
-                .stats { margin-top: 30px; display: flex; gap: 20px; font-weight: bold; border-top: 1px solid #ddd; padding-top: 15px; }
-                .footer { margin-top: 50px; text-align: center; font-size: 0.8rem; color: #999; }
+                .stats { margin-top: 30px; display: flex; gap: 20px; font-weight: bold; border-top: 1px solid #ddd; padding-top: 15px; font-size: 1.15rem; }
+                .footer { margin-top: 50px; text-align: center; font-size: 0.9rem; color: #999; }
                 
                 @media print {
                     .no-print { display: none; }
