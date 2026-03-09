@@ -20,12 +20,13 @@
             <div class="nav-brand" style="display:flex;align-items:center;gap:12px;">
                 <img src="https://media-gig4-2.cdn.whatsapp.net/v/t61.24694-24/643542853_1278885100773838_585093607075480673_n.jpg?stp=dst-jpg_s96x96_tt6&ccb=11-4&oh=01_Q5Aa3wGSlNz4y-TQlJgePP1iHQum-XliBcc9Zt7t85uKwrwp7g&oe=69B55A22&_nc_sid=5e03e0&_nc_cat=105"
                     alt="Seminário Veredas" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">
-                Seminário Veredas v.10.8
+                Seminário Veredas v.10.9
             </div>
             <div class="nav-links">
                 <button class="nav-btn" data-page="alunos" onclick="navigate('alunos')">👥 Alunos</button>
                 <button class="nav-btn" data-page="modulos" onclick="navigate('modulos')">📖 Módulos</button>
                 <button class="nav-btn" data-page="aulas" onclick="navigate('aulas')">📅 Aulas</button>
+                <button class="nav-btn" data-page="notas" onclick="navigate('notas')">📝 Notas</button>
                 <button class="nav-btn" data-page="dash-turma" onclick="navigate('dash-turma')">📊 Dash Turma</button>
                 <button class="nav-btn" data-page="financas" onclick="navigate('financas')">💰 Finanças</button>
             </div>
@@ -220,6 +221,50 @@
             </div>
         </div>
 
+        <!-- ==================== NOTAS ==================== -->
+        <div id="page-notas" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">📝 <span>Avaliações e Notas</span></h2>
+                    <div style="display:flex;gap:10px">
+                        <select id="notas-filtro-modulo" onchange="notasCarregarModulo()"
+                            style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;color:var(--text1)">
+                            <option value="">Selecione um módulo...</option>
+                        </select>
+                        <button class="btn btn-outline" onclick="notasImprimirRelatorio()">🖨️ Relatório</button>
+                    </div>
+                </div>
+                <div id="notas-info-modulo" style="display:none;margin-bottom:20px">
+                    <!-- Preenchido via JS -->
+                </div>
+                <div class="table-wrap">
+                    <table id="notas-tabela">
+                        <thead>
+                            <tr>
+                                <th>Aluno</th>
+                                <th style="text-align:center">AV1 (p1)</th>
+                                <th style="text-align:center">AV2 (p2)</th>
+                                <th style="text-align:center">Média</th>
+                                <th style="text-align:center">AV3 (Rec)</th>
+                                <th style="text-align:center">Média Final</th>
+                                <th style="text-align:center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="notas-tbody">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted" style="padding:40px">Selecione um módulo
+                                    acima para lançar as notas.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div style="margin-top:20px;display:flex;justify-content:flex-end">
+                    <button id="btn-salvar-notas" class="btn btn-primary" onclick="notasSalvarTudo()"
+                        style="display:none">💾 Salvar Notas</button>
+                </div>
+            </div>
+        </div>
+
         <!-- ==================== DASHBOARD ALUNO ==================== -->
         <div id="page-dash-aluno" class="page">
             <div class="container">
@@ -314,6 +359,14 @@
                     <div class="form-row">
                         <div class="form-group"><label>Data início</label><input name="data_inicio" type="date"></div>
                         <div class="form-group"><label>Data fim</label><input name="data_fim" type="date"></div>
+                    </div>
+                    <div class="divider" style="margin:10px 0"></div>
+                    <div style="font-weight:600;margin-bottom:10px;font-size:0.85rem;color:var(--primary-light)">📅
+                        Datas das Avaliações</div>
+                    <div class="form-row">
+                        <div class="form-group"><label>AV1</label><input name="data_av1" type="date"></div>
+                        <div class="form-group"><label>AV2</label><input name="data_av2" type="date"></div>
+                        <div class="form-group"><label>AV3 (Rec)</label><input name="data_av3" type="date"></div>
                     </div>
                     <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">Salvar Módulo</button>
                 </form>
@@ -475,9 +528,10 @@
         <script src="js/modulos.js?v=10.8"></script>
         <script src="js/aulas.js?v=10.8"></script>
         <script src="js/checkin.js?v=10.8"></script>
-        <script src="js/financas.js?v=10.8"></script>
-        <script src="js/dashboard.js?v=10.8"></script>
-        <script src="js/app.js?v=10.8"></script>
+        <script src="js/financas.js?v=10.9"></script>
+        <script src="js/notas.js?v=10.9"></script>
+        <script src="js/dashboard.js?v=10.9"></script>
+        <script src="js/app.js?v=10.9"></script>
 
         <script>
             // Ativa classes display corretas (as pages usam display:none no CSS)

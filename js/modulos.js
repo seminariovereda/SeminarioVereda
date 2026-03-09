@@ -2,7 +2,7 @@
 // modulos.js — CRUD de Módulos/Disciplinas
 // ============================================================
 
-const MODULOS_HEADERS = ['id', 'nome', 'professor', 'foto_prof_url', 'descricao', 'carga_horaria', 'data_inicio', 'data_fim'];
+const MODULOS_HEADERS = ['id', 'nome', 'professor', 'foto_prof_url', 'descricao', 'carga_horaria', 'data_inicio', 'data_fim', 'data_av1', 'data_av2', 'data_av3'];
 
 let _modulos = [];
 let _modulosEditId = null;
@@ -67,6 +67,9 @@ function moduloEditar(id) {
     f.carga_horaria.value = m.carga_horaria || '';
     f.data_inicio.value = m.data_inicio || '';
     f.data_fim.value = m.data_fim || '';
+    f.data_av1.value = m.data_av1 || '';
+    f.data_av2.value = m.data_av2 || '';
+    f.data_av3.value = m.data_av3 || '';
     document.getElementById('modal-modulo-title').textContent = 'Editar Módulo';
     document.getElementById('modal-modulo').classList.add('open');
 }
@@ -105,7 +108,10 @@ async function moduloSalvarForm(e) {
             descricao: f.descricao.value.trim(),
             carga_horaria: f.carga_horaria.value.trim(),
             data_inicio: f.data_inicio.value,
-            data_fim: f.data_fim.value
+            data_fim: f.data_fim.value,
+            data_av1: f.data_av1.value,
+            data_av2: f.data_av2.value,
+            data_av3: f.data_av3.value
         };
         if (_modulosEditId) {
             const idx = _modulos.findIndex(m => m.id === _modulosEditId);
