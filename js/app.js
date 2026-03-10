@@ -124,8 +124,8 @@ function doLogout() {
 // ---- Roteamento: Portal Aluno vs Admin ----
 function checkPortalRoute() {
     const hash = window.location.hash;
-    if (hash.startsWith('#checkin') || hash.startsWith('#aluno') || hash.startsWith('#portal')) {
-        // Página pública do aluno
+    // Se a rota for vazia ou qualquer rota de aluno, vai pro portal
+    if (!hash || hash === '' || hash.startsWith('#checkin') || hash.startsWith('#aluno') || hash.startsWith('#portal')) {
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         document.getElementById('page-portal').classList.add('active');
         document.getElementById('nav-bar').style.display = 'none';
@@ -137,15 +137,24 @@ function checkPortalRoute() {
 
 // ---- Inicialização ----
 window.addEventListener('DOMContentLoaded', async () => {
+    // Se não for admin hash, vai direto pro portal do aluno
+    if (window.location.hash === '#admin' || window.location.hash === '#login') {
+        if (!isConfigured()) { showSetup(); return; }
+        const admin = isAdminLoggedIn();
+        if (!admin) { showLogin(); return; }
+        document.getElementById('nav-bar').style.display = '';
+        document.getElementById('nav-admin-nome').textContent = admin.nome || 'Admin';
+        navigate('alunos');
+        return;
+    }
+
     if (checkPortalRoute()) return;
-    if (!isConfigured()) { showSetup(); return; }
-    const admin = isAdminLoggedIn();
-    if (!admin) { showLogin(); return; }
-    document.getElementById('nav-bar').style.display = '';
-    document.getElementById('nav-admin-nome').textContent = admin.nome || 'Admin';
-    navigate('alunos');
 });
 
 window.addEventListener('hashchange', () => {
+    if (window.location.hash === '#admin' || window.location.hash === '#login') {
+        window.location.reload();
+        return;
+    }
     if (checkPortalRoute()) return;
 });

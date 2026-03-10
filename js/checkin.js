@@ -36,21 +36,33 @@ function renderPortalIdent(modo) {
     <div style="text-align:center;margin-bottom:24px">
       <div style="font-size:2.5rem">🕊️</div>
       <h2 class="checkin-title">${titulos[modo]}</h2>
-      <p class="checkin-subtitle">Informe seu e-mail ou telefone cadastrado</p>
+      <p class="checkin-subtitle" id="portal-subtitle">Informe seu e-mail ou telefone cadastrado</p>
     </div>
-    <div class="form-group">
-      <label>E-mail ou Telefone</label>
-      <input type="text" id="portal-ident" placeholder="seu@email.com ou 219..." autofocus>
+    <div id="portal-step1">
+      <div class="form-group">
+        <label>E-mail ou Telefone</label>
+        <input type="text" id="portal-ident" placeholder="seu@email.com ou 219..." autofocus>
+      </div>
+      <button class="btn-confirm" onclick="verificarAluno('${modo}')">Continuar →</button>
     </div>
-    <button class="btn-confirm" onclick="acessarPortal('${modo}')">Continuar →</button>
+    <div id="portal-step2" style="display:none;">
+      <div class="form-group">
+        <label id="portal-pwd-label">Senha</label>
+        <input type="password" id="portal-pwd" placeholder="••••••••">
+      </div>
+      <button class="btn-confirm" id="btn-portal-acessar" onclick="acessarPortal('${modo}')">Acessar →</button>
+      <button class="btn btn-outline w-full" style="margin-top:12px" onclick="renderPortalIdent('${modo}')">← Voltar</button>
+    </div>
   `;
 }
 
-async function acessarPortal(modo) {
+let _alunoTemp = null; // para guardar o aluno entre passos
+
+async function verificarAluno(modo) {
   const ident = (document.getElementById('portal-ident')?.value || '').trim().toLowerCase();
   if (!ident) { toast('Informe seu e-mail ou telefone.', 'warn'); return; }
 
-  const btn = document.querySelector('#portal-content .btn-confirm');
+  const btn = document.querySelector('#portal-step1 .btn-confirm');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Verificando...'; }
 
   try {
@@ -70,7 +82,69 @@ async function acessarPortal(modo) {
         </div>`;
       return;
     }
+    
+    _alunoTemp = aluno;
+    document.getElementById('portal-step1').style.display = 'none';
+    document.getElementById('portal-step2').style.display = 'block';
+    
+    if (!aluno.senha) {
+      // Primeira entrada
+      document.getElementById('portal-subtitle').textContent = 'Crie uma senha para acessar o portal';
+      document.getElementById('portal-pwd-label').textContent = 'Criar Nova Senha';
+      document.getElementById('portal-pwd').placeholder = 'Sua nova senha';
+    } else {
+      document.getElementById('portal-subtitle').textContent = `Olá, ${aluno.nome.split(' ')[0]}! Informe sua senha.`;
+      document.getElementById('portal-pwd-label').textContent = 'Senha de Acesso';
+      document.getElementById('portal-pwd').placeholder = '••••••••';
+    }
+    document.getElementById('portal-pwd').focus();
+    
+    // Suporte a Enter para enviar
+    document.getElementById('portal-pwd').onkeypress = (e) => {
+        if (e.key === 'Enter') acessarPortal(modo);
+    };
+
+  } catch (e) {
+    toast('Erro: ' + e.message, 'error');
+    if (btn) { btn.disabled = false; btn.textContent = 'Continuar →'; }
+  }
+}
+
+async function acessarPortal(modo) {
+  const pwd = document.getElementById('portal-pwd').value;
+  if (!pwd) { toast('Informe a senha.', 'warn'); return; }
+
+  const btn = document.getElementById('btn-portal-acessar');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Acessando...'; }
+
+  try {
+    const aluno = _alunoTemp;
+    
+    if (!aluno.senha) {
+      // Cria a senha
+      aluno.senha = pwd;
+      
+      let txt = await ghRawGet('alunos.csv');
+      let alunos = parseCsv(txt);
+      const idx = alunos.findIndex(a => a.id === aluno.id);
+      if (idx !== -1) {
+        alunos[idx].senha = pwd;
+        const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'data_cadastro', 'senha'];
+        const csv = serializeCsv(ALUNOS_HEADERS, alunos);
+        await ghWriteFile('alunos.csv', csv, 'Aluno criou senha no portal');
+      }
+      toast('Senha criada com sucesso!', 'success');
+    } else if (aluno.senha !== pwd) {
+      toast('Senha incorreta.', 'error');
+      if (btn) { btn.disabled = false; btn.textContent = 'Acessar →'; }
+      return;
+    }
+
     _alunoPortal = aluno;
+    
+    // Atualiza sessionStorage
+    sessionStorage.setItem('sv_aluno_portal', JSON.stringify(aluno));
+    
     if (modo === 'checkin') {
       await processarCheckin(aluno);
     } else {
@@ -78,7 +152,7 @@ async function acessarPortal(modo) {
     }
   } catch (e) {
     toast('Erro: ' + e.message, 'error');
-    if (btn) { btn.disabled = false; btn.textContent = 'Continuar →'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Acessar →'; }
   }
 }
 
@@ -423,6 +497,7 @@ function abrirEdicaoPerfilAluno() {
   f.genero.value = _alunoPortal.genero || 'M';
   f.bairro.value = _alunoPortal.bairro || '';
   f.foto_url.value = _alunoPortal.foto_url || '';
+  if (f.senha) f.senha.value = ''; // Limpar o input de senha
 
   document.getElementById('modal-aluno-title').textContent = 'Editar Meus Dados';
   document.getElementById('modal-aluno').classList.add('open');

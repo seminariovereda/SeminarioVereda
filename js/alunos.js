@@ -2,7 +2,7 @@
 // alunos.js — CRUD de Alunos (layout cards com foto)
 // ============================================================
 
-const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'data_cadastro'];
+const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'data_cadastro', 'senha'];
 
 let _alunos = [];
 let _alunosEditId = null;
@@ -180,6 +180,7 @@ async function alunoSalvarForm(e) {
         if (_alunosEditId) {
             const idx = _alunos.findIndex(a => a.id === _alunosEditId);
             if (idx >= 0) {
+                const novaSenha = f.senha && f.senha.value.trim();
                 _alunos[idx] = {
                     ..._alunos[idx],
                     nome,
@@ -187,7 +188,8 @@ async function alunoSalvarForm(e) {
                     email: f.email.value.trim(),
                     genero: f.genero.value,
                     bairro: f.bairro.value.trim(),
-                    foto_url: f.foto_url.value.trim()
+                    foto_url: f.foto_url.value.trim(),
+                    ...(novaSenha ? { senha: novaSenha } : {})
                 };
             }
         } else {
@@ -198,7 +200,8 @@ async function alunoSalvarForm(e) {
                 genero: f.genero.value,
                 bairro: f.bairro.value.trim(),
                 foto_url: f.foto_url.value.trim(),
-                data_cadastro: new Date().toISOString().slice(0, 10)
+                data_cadastro: new Date().toISOString().slice(0, 10),
+                ...(f.senha && f.senha.value.trim() ? { senha: f.senha.value.trim() } : {})
             });
         }
         await salvarAlunos();

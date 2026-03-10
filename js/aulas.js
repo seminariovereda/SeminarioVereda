@@ -31,24 +31,44 @@ function getLinkCheckin(aulaId, codigo) {
     return `${base}/index.html#checkin?aula=${aulaId}&codigo=${codigo}`;
 }
 
+let _aulasViewMode = localStorage.getItem('sv_aulas_view') || 'list';
+
+function setAulasViewMode(mode) {
+    _aulasViewMode = mode;
+    localStorage.setItem('sv_aulas_view', mode);
+    renderAulas();
+}
+window.setAulasViewMode = setAulasViewMode;
+
 function renderAulas() {
     const el = document.getElementById('aulas-lista');
     if (!el) return;
+
+    // Atualiza botões de visualização
+    const bGrid = document.getElementById('btn-aulas-view-grid');
+    const bList = document.getElementById('btn-aulas-view-list');
+    if (bGrid && bList) {
+        bGrid.className = _aulasViewMode === 'grid' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
+        bList.className = _aulasViewMode === 'list' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
+        bGrid.style.border = 'none';
+        bList.style.border = 'none';
+    }
+
     const hoje = new Date().toISOString().slice(0, 10);
-    const sorted = [..._aulas].sort((a, b) => {
-        const aPassada = a.data < hoje;
-        const bPassada = b.data < hoje;
-        if (!aPassada && bPassada) return -1;
-        if (aPassada && !bPassada) return 1;
-        if (!aPassada) return a.data.localeCompare(b.data); // Futuras: mais próximas primeiro
-        return b.data.localeCompare(a.data); // Passadas: mais recentes por último na visão geral, mas primeiro no bloco passado
-    });
+    // Ordenação global decrescente (mais recentes primeiro)
+    const sorted = [..._aulas].sort((a, b) => b.data.localeCompare(a.data));
 
     if (sorted.length === 0) {
         el.innerHTML = `<div class="text-center text-muted" style="padding:40px">
       Nenhuma aula cadastrada. Use "Gerar Calendário" para criar automaticamente.
     </div>`;
         return;
+    }
+
+    if (_aulasViewMode === 'grid') {
+        el.className = 'grid-aulas'; // Nova classe CSS
+    } else {
+        el.className = 'list-aulas';
     }
 
     el.innerHTML = sorted.map(a => {
@@ -59,7 +79,6 @@ function renderAulas() {
         const meses = ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
         const link = getLinkCheckin(a.id, a.codigo_dia);
 
-        // Calcula quantidade de presentes
         const qtePresentes = _presencas.filter(p => {
             if (a.modulo_id && p.modulo_id) return p.data_aula === a.data && p.modulo_id === a.modulo_id;
             return p.data_aula === a.data;
@@ -69,31 +88,62 @@ function renderAulas() {
             ? `<span class="badge" style="background:rgba(124,92,252,0.1);color:var(--primary-light);margin-left:8px;font-weight:600">👥 ${qtePresentes}</span>`
             : '';
 
-        return `
-    <div class="aula-item" style="${ehHoje ? 'border-left:3px solid var(--gold);padding-left:12px' : ''}">
-      <div class="aula-date">
-        <div class="aula-date-day">${dia}</div>
-        <div class="aula-date-mon">${meses[parseInt(mes)] || mes}</div>
-      </div>
-      <div style="flex:1">
-        <div style="font-weight:600;${passada ? 'color:var(--text2)' : ''}">
-          ${ehHoje ? '🔴 ' : ''}${modulo ? modulo.nome : 'Sem módulo'}
-          ${infoPresenca}
-          ${ehHoje ? '<span class="badge badge-gold" style="margin-left:8px">HOJE</span>' : ''}
-          ${passada && !ehHoje ? '<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text2);margin-left:8px">Encerrada</span>' : ''}
-        </div>
-        ${modulo && modulo.professor ? `<div class="text-sm" style="color:var(--primary-light);margin-top:2px">🎤 ${modulo.professor}</div>` : ''}
-        <div class="text-sm text-muted">${a.hora_inicio} → ${a.hora_fim} &bull; Código: <code style="color:var(--gold)">${a.codigo_dia}</code></div>
-      </div>
-        <div class="flex gap-2">
-          <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos e Questionários">📝</button>
-          <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')" title="Ver presentes">👥</button>
-          <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar para WhatsApp">🟢</button>
-          <button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copiado!','success'))" title="Copiar link">📋</button>
-          <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
-          <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
-        </div>
-      </div>`;
+        if (_aulasViewMode === 'grid') {
+            return `
+            <div class="card aula-card ${ehHoje ? 'hoje' : ''} ${passada && !ehHoje ? 'passada' : ''}">
+                <div class="flex justify-between items-start mb-2">
+                    <div class="aula-date">
+                        <div class="aula-date-day">${dia}</div>
+                        <div class="aula-date-mon">${meses[parseInt(mes)] || mes}</div>
+                    </div>
+                    <div class="flex flex-col items-end">
+                        ${ehHoje ? '<span class="badge badge-gold">HOJE</span>' : ''}
+                        ${passada && !ehHoje ? '<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text2)">Encerrada</span>' : ''}
+                        ${infoPresenca}
+                    </div>
+                </div>
+                <div style="font-weight:700; font-size:1rem; margin-bottom:4px; min-height:3em">
+                    ${modulo ? modulo.nome : 'Sem módulo'}
+                </div>
+                ${modulo && modulo.professor ? `<div class="text-xs mb-2" style="color:var(--primary-light)">🎤 ${modulo.professor}</div>` : '<div class="mb-2"></div>'}
+                <div class="text-xs text-muted mb-4">
+                    🕒 ${a.hora_inicio} → ${a.hora_fim}<br>
+                    🔑 Código: <code style="color:var(--gold)">${a.codigo_dia}</code>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos">📝</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')">👥</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')">🟢</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
+                  <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
+                </div>
+            </div>`;
+        } else {
+            return `
+            <div class="aula-item" style="${ehHoje ? 'border-left:3px solid var(--gold);padding-left:12px' : ''}">
+              <div class="aula-date">
+                <div class="aula-date-day">${dia}</div>
+                <div class="aula-date-mon">${meses[parseInt(mes)] || mes}</div>
+              </div>
+              <div style="flex:1">
+                <div style="font-weight:600;${passada ? 'color:var(--text2)' : ''}">
+                  ${ehHoje ? '🔴 ' : ''}${modulo ? modulo.nome : 'Sem módulo'}
+                  ${infoPresenca}
+                  ${ehHoje ? '<span class="badge badge-gold" style="margin-left:8px">HOJE</span>' : ''}
+                  ${passada && !ehHoje ? '<span class="badge" style="background:rgba(255,255,255,0.05);color:var(--text2);margin-left:8px">Encerrada</span>' : ''}
+                </div>
+                ${modulo && modulo.professor ? `<div class="text-sm" style="color:var(--primary-light);margin-top:2px">🎤 ${modulo.professor}</div>` : ''}
+                <div class="text-sm text-muted">${a.hora_inicio} → ${a.hora_fim} &bull; Código: <code style="color:var(--gold)">${a.codigo_dia}</code></div>
+              </div>
+              <div class="flex gap-2">
+                  <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos">📝</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')">👥</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')">🟢</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
+                  <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
+              </div>
+            </div>`;
+        }
     }).join('');
 }
 

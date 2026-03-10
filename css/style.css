@@ -898,7 +898,36 @@ canvas {
     max-width: 100%;
 }
 
-/* ---- Aula list ---- */
+/* ---- Aula list & Grid ---- */
+.grid-aulas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    padding-bottom: 20px;
+}
+
+.aula-card {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.aula-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--glow);
+}
+
+.aula-card.hoje {
+    border-left: 4px solid var(--gold);
+    background: rgba(245, 197, 24, 0.05);
+}
+
+.aula-card.passada {
+    opacity: 0.8;
+}
+
 .aula-item {
     display: flex;
     align-items: center;
