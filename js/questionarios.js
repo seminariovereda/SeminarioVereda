@@ -139,10 +139,12 @@ function renderEditorQuestoes() {
                 </div>
             `;
         } else if (q.tipo === 'verdadeiro_falso') {
+            // Garantir que q.correta seja booleano
+            if (typeof q.correta === 'number') q.correta = (q.correta === 0); 
             editorEspespecifico = `
                 <div class="form-group">
                     <label>Resposta Correta:</label>
-                    <select onchange="_currentEditorQuestoes[${idx}].correta = this.value === 'V'" style="max-width:200px">
+                    <select onchange="_currentEditorQuestoes[${idx}].correta = (this.value === 'V')" style="max-width:200px">
                         <option value="V" ${q.correta === true ? 'selected' : ''}>Verdadeiro / Certo</option>
                         <option value="F" ${q.correta === false ? 'selected' : ''}>Falso / Errado</option>
                     </select>
@@ -278,7 +280,69 @@ async function salvarQuestionarioForm(e) {
     renderQuestionariosAdmin(aulaId);
 }
 
-// ---- Lógica de Resposta (Aluno) ----
+/**
+ * Função Central de Avaliação: Retorna um multiplicador de 0 a 1 indicando o grau de acerto.
+ * Resolve anomalias de comparação entre tipos (string/number/bool).
+ */
+function avaliarQuestao(quest, mapResp) {
+    const t = quest.tipo || 'multipla_escolha';
+    
+    try {
+        if (t === 'multipla_escolha' || t === 'foco_negativo' || t === 'assercao_razao') {
+            const resp = mapResp[quest.id];
+            if (resp === undefined || resp === null || resp === '') return 0;
+            return parseInt(resp) === parseInt(quest.correta) ? 1 : 0;
+        } 
+        
+        if (t === 'verdadeiro_falso') {
+            const resp = mapResp[quest.id]; // 'V' ou 'F'
+            if (!resp) return 0;
+            // Normaliza o gabarito (pode estar como bool ou num 0/1 legado)
+            let corrBool = quest.correta;
+            if (typeof corrBool !== 'boolean') corrBool = (parseInt(quest.correta) === 0 || quest.correta === true || quest.correta === 'true');
+            
+            const respBool = (resp === 'V');
+            return respBool === corrBool ? 1 : 0;
+        } 
+        
+        if (t === 'associacao') {
+            let acertos = 0;
+            const itens = (quest.col_a || []);
+            if (itens.length === 0) return 1;
+            itens.forEach((_, ai) => {
+                const r = mapResp[`${quest.id}_${ai}`];
+                if (r !== undefined && parseInt(r) === ai) acertos++;
+            });
+            return acertos / itens.length;
+        } 
+        
+        if (t === 'completamento') {
+            let acertos = 0;
+            const lacunas = (quest.opcoes || []);
+            if (lacunas.length === 0) return 1;
+            lacunas.forEach((g, gi) => {
+                const r = (mapResp[`${quest.id}_${gi}`] || '').toLowerCase().trim();
+                if (r === g.toLowerCase().trim()) acertos++;
+            });
+            return acertos / lacunas.length;
+        } 
+        
+        if (t === 'ordenacao') {
+            let acertos = 0;
+            const itens = (quest.itens_ordem || []);
+            if (itens.length === 0) return 1;
+            itens.forEach((_, ii) => {
+                const r = mapResp[`${quest.id}_${ii}`];
+                if (r !== undefined && parseInt(r) === ii) acertos++;
+            });
+            return acertos / itens.length;
+        }
+    } catch (e) { console.warn("Erro ao avaliar:", e); }
+    
+    return 0; // Discursivas
+}
+
+// ---- Lógica de Resposta (Portal Aluno) ----
 function renderQuestionariosPortal(aluno, modulos) {
     const qList = _questionarios.filter(q => q.ativo === '1');
     if (qList.length === 0) return '';
@@ -460,49 +524,24 @@ async function enviarRespostaAluno(e, qId) {
 
     questoes.forEach(quest => {
         const t = quest.tipo || 'multipla_escolha';
+        const pctAcerto = avaliarQuestao(quest, respMap);
         
-        if (t === 'multipla_escolha' || t === 'foco_negativo' || t === 'assercao_razao') {
-            const resp = form.get(`q_${quest.id}`);
-            respMap[quest.id] = resp;
-            if (parseInt(resp) === quest.correta) notaAuto += quest.valor;
-        } else if (t === 'verdadeiro_falso') {
-            const resp = form.get(`q_${quest.id}`);
-            respMap[quest.id] = resp;
-            const corr = quest.correta === true ? 'V' : 'F';
-            if (resp === corr) notaAuto += quest.valor;
-        } else if (t === 'associacao') {
-            let acertos = 0;
-            (quest.col_a || []).forEach((_, ai) => {
-                const r = form.get(`q_${quest.id}_${ai}`);
-                respMap[`${quest.id}_${ai}`] = r;
-                if (parseInt(r) === ai) acertos++;
-            });
-            const pct = (quest.col_a && quest.col_a.length > 0) ? acertos / quest.col_a.length : 0;
-            notaAuto += (quest.valor * pct);
+        // Coleta a resposta bruta no map
+        if (t === 'associacao') {
+             (quest.col_a || []).forEach((_, ai) => respMap[`${quest.id}_${ai}`] = form.get(`q_${quest.id}_${ai}`));
         } else if (t === 'completamento') {
-            let acertos = 0;
-            const lacunas = (quest.opcoes || []);
-            lacunas.forEach((g, gi) => {
-                const r = (form.get(`q_${quest.id}_${gi}`) || '').toLowerCase().trim();
-                respMap[`${quest.id}_${gi}`] = r;
-                if (r === g.toLowerCase().trim()) acertos++;
-            });
-            const pct = lacunas.length > 0 ? acertos / lacunas.length : 0;
-            notaAuto += (quest.valor * pct);
+             (quest.opcoes || []).forEach((_, gi) => respMap[`${quest.id}_${gi}`] = form.get(`q_${quest.id}_${gi}`));
         } else if (t === 'ordenacao') {
-            let acertos = 0;
-            const itens = (quest.itens_ordem || []);
-            itens.forEach((_, ii) => {
-                const r = form.get(`q_${quest.id}_${ii}`);
-                respMap[`${quest.id}_${ii}`] = r;
-                if (parseInt(r) === ii) acertos++;
-            });
-            const pct = itens.length > 0 ? acertos / itens.length : 0;
-            notaAuto += (quest.valor * pct);
+             (quest.itens_ordem || []).forEach((_, ii) => respMap[`${quest.id}_${ii}`] = form.get(`q_${quest.id}_${ii}`));
         } else {
-            // Discursivas
+             respMap[quest.id] = form.get(`q_${quest.id}`);
+        }
+
+        // Soma nota automática
+        if (!['dissertativa', 'resposta_curta', 'estudo_caso'].includes(t)) {
+            notaAuto += (quest.valor * pctAcerto);
+        } else {
             precisaCorrecaoManual = true;
-            respMap[quest.id] = form.get(`q_${quest.id}`);
         }
     });
 
@@ -664,16 +703,16 @@ function abrirRelatorioTrabalho() {
         <thead><tr><th>Questão</th><th>Enunciado da Pergunta</th><th>Taxa de Acerto</th></tr></thead><tbody>`;
     
     questoes.forEach((quest, idx) => {
-        let acertos = 0;
+        let totalPontosObtidos = 0;
         resps.forEach(r => {
             const mapResp = JSON.parse(r.respostas_json || '{}');
-            if (parseInt(mapResp[quest.id]) === quest.correta) acertos++;
+            totalPontosObtidos += avaliarQuestao(quest, mapResp);
         });
-        const taxa = resps.length > 0 ? ((acertos / resps.length) * 100).toFixed(1) : 0;
+        const taxa = resps.length > 0 ? ((totalPontosObtidos / resps.length) * 100).toFixed(1) : 0;
         html += `<tr>
             <td class="text-center"><strong>${idx + 1}</strong></td>
             <td>${quest.enunciado || '<em>(Sem Enunciado)</em>'}</td>
-            <td class="text-center"><span class="badge ${taxa >= 60 ? 'bg-green' : 'bg-red'}">${taxa}%</span> <br><small>(${acertos}/${resps.length} alunos)</small></td>
+            <td class="text-center"><span class="badge ${taxa >= 60 ? 'bg-green' : 'bg-red'}">${taxa}%</span> <br><small>Média de Acerto</small></td>
         </tr>`;
     });
     html += `</tbody></table></div>`;
@@ -685,8 +724,10 @@ function abrirRelatorioTrabalho() {
     resps.sort((a,b) => a.aluno_nome.localeCompare(b.aluno_nome)).forEach(r => {
         const mapResp = JSON.parse(r.respostas_json || '{}');
         const detalhesArray = questoes.map((quest, idx) => {
-            const acertou = parseInt(mapResp[quest.id]) === quest.correta;
-            return `<span style="display:inline-block; margin-right:8px; font-weight: bold; color: ${acertou ? '#1e8e3e' : '#d93025'}" title="Questão ${idx+1}">Q${idx+1}: ${acertou ? '✔' : '✘'}</span>`;
+            const pct = avaliarQuestao(quest, mapResp);
+            const statusColor = pct === 1 ? '#1e8e3e' : pct > 0 ? '#f5c518' : '#d93025';
+            const icon = pct === 1 ? '✔' : pct > 0 ? '⚠' : '✘';
+            return `<span style="display:inline-block; margin-right:8px; font-weight: bold; color: ${statusColor}" title="Questão ${idx+1}">Q${idx+1}: ${icon}</span>`;
         });
 
         html += `<tr>
@@ -887,36 +928,7 @@ function formatarResposta(quest, mapResp) {
 }
 
 function verificarSeCorreto(quest, mapResp) {
-    const t = quest.tipo || 'multipla_escolha';
-    if (t === 'multipla_escolha' || t === 'foco_negativo' || t === 'assercao_razao') {
-        return parseInt(mapResp[quest.id]) === quest.correta;
-    }
-    if (t === 'verdadeiro_falso') {
-        const corr = quest.correta === true ? 'V' : 'F';
-        return mapResp[quest.id] === corr;
-    }
-    if (t === 'associacao') {
-        let ok = true;
-        (quest.col_a || []).forEach((_, ai) => {
-            if (parseInt(mapResp[`${quest.id}_${ai}`]) !== ai) ok = false;
-        });
-        return ok;
-    }
-    if (t === 'completamento') {
-        let ok = true;
-        (quest.opcoes || []).forEach((g, gi) => {
-            if ((mapResp[`${quest.id}_${gi}`] || '').toLowerCase().trim() !== g.toLowerCase().trim()) ok = false;
-        });
-        return ok;
-    }
-    if (t === 'ordenacao') {
-        let ok = true;
-        (quest.itens_ordem || []).forEach((_, ii) => {
-            if (parseInt(mapResp[`${quest.id}_${ii}`]) !== ii) ok = false;
-        });
-        return ok;
-    }
-    return false;
+    return avaliarQuestao(quest, mapResp) === 1;
 }
 
 function formatarGabarito(quest) {
