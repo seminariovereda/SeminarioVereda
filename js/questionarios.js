@@ -5,6 +5,7 @@
 let _questionarios = [];
 let _respostas = [];
 let _currentQuestionarioId = null;
+let _currentReportQId = null;
 const Q_HEADERS = ['id', 'modulo_id', 'titulo', 'descricao_html', 'questoes_json', 'data_criacao', 'ativo', 'aula_id'];
 const R_HEADERS = ['id', 'questionario_id', 'aluno_id', 'aluno_nome', 'respostas_json', 'nota', 'data_envio', 'status'];
 
@@ -292,11 +293,16 @@ async function enviarRespostaAluno(e, qId) {
 
 // ---- Notas/Correção (Admin) ----
 function verRespostasQuest(qId) {
+    _currentReportQId = qId;
     const q = _questionarios.find(x => x.id === qId);
     const resps = _respostas.filter(r => r.questionario_id === qId);
 
     const wrap = document.getElementById('q-respost-lista');
     document.getElementById('q-respost-title').textContent = `Resultados: ${q.titulo}`;
+    
+    // Toggle Report Button
+    const btnRelatorio = document.getElementById('btn-q-relatorio');
+    if (btnRelatorio) btnRelatorio.style.display = resps.length > 0 ? '' : 'none';
 
     if (resps.length === 0) {
         wrap.innerHTML = `<div class="text-center text-muted" style="padding:40px">Nenhum aluno respondeu ainda.</div>`;
@@ -337,6 +343,93 @@ async function excluirQuest(id) {
     await salvarQuestionarios();
     toast('Excluído.', 'success');
     renderQuestionariosAdmin(document.getElementById('q-manager-aula-id').value);
+}
+
+function abrirRelatorioTrabalho() {
+    if (!_currentReportQId) return;
+    const q = _questionarios.find(x => x.id === _currentReportQId);
+    if (!q) return;
+
+    const resps = _respostas.filter(r => r.questionario_id === _currentReportQId);
+    const questoes = JSON.parse(q.questoes_json || '[]');
+    
+    let html = `
+        <html>
+        <head>
+            <title>Relatório: ${q.titulo}</title>
+            <style>
+                body { font-family: Arial, sans-serif; background: #f8f9fa; color: #333; padding: 20px; }
+                h1, h2, h3 { color: #5a3fcf; margin-top: 20px; }
+                .card { background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+                .table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.95rem; }
+                .table th, .table td { padding: 10px 14px; border: 1px solid #eee; text-align: left; }
+                .table th { background: #f4f6f8; font-weight: bold; }
+                .badge { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; }
+                .bg-green { background: #e6f4ea; color: #1e8e3e; }
+                .bg-red { background: #fce8e6; color: #d93025; }
+                .text-center { text-align: center; }
+                @media print { body { padding: 0; background: #fff; } .card { box-shadow: none; border: none; padding: 10px 0; border-bottom: 1px solid #eee; } .no-print { display: none !important; } }
+            </style>
+        </head>
+        <body>
+            <div class="card">
+                <h2>📊 Relatório de Desempenho - Trabalho/Avaliação</h2>
+                <p><strong>Trabalho:</strong> ${q.titulo}</p>
+                <p><strong>Total de Alunos (Respostas):</strong> ${resps.length}</p>
+            </div>
+    `;
+
+    // Estatísticas da Turma por Questão
+    html += `<div class="card"><h3>Desempenho da Turma por Questão</h3><table class="table">
+        <thead><tr><th>Questão</th><th>Enunciado da Pergunta</th><th>Taxa de Acerto</th></tr></thead><tbody>`;
+    
+    questoes.forEach((quest, idx) => {
+        let acertos = 0;
+        resps.forEach(r => {
+            const mapResp = JSON.parse(r.respostas_json || '{}');
+            if (parseInt(mapResp[quest.id]) === quest.correta) acertos++;
+        });
+        const taxa = resps.length > 0 ? ((acertos / resps.length) * 100).toFixed(1) : 0;
+        html += `<tr>
+            <td class="text-center"><strong>${idx + 1}</strong></td>
+            <td>${quest.enunciado || '<em>(Sem Enunciado)</em>'}</td>
+            <td class="text-center"><span class="badge ${taxa >= 60 ? 'bg-green' : 'bg-red'}">${taxa}%</span> <br><small>(${acertos}/${resps.length} alunos)</small></td>
+        </tr>`;
+    });
+    html += `</tbody></table></div>`;
+
+    // Desempenho Individual dos Alunos
+    html += `<div class="card"><h3>Desempenho Individual por Aluno</h3><table class="table">
+        <thead><tr><th>Aluno</th><th>Nota Final</th><th>Detalhes (Acertos/Erros nas Questões)</th></tr></thead><tbody>`;
+
+    resps.sort((a,b) => a.aluno_nome.localeCompare(b.aluno_nome)).forEach(r => {
+        const mapResp = JSON.parse(r.respostas_json || '{}');
+        const detalhesArray = questoes.map((quest, idx) => {
+            const acertou = parseInt(mapResp[quest.id]) === quest.correta;
+            return `<span style="display:inline-block; margin-right:8px; font-weight: bold; color: ${acertou ? '#1e8e3e' : '#d93025'}" title="Questão ${idx+1}">Q${idx+1}: ${acertou ? '✔' : '✘'}</span>`;
+        });
+
+        html += `<tr>
+            <td><strong>${r.aluno_nome}</strong></td>
+            <td class="text-center"><span class="badge ${parseFloat(r.nota) >= 6 ? 'bg-green' : 'bg-red'}">${r.nota}</span></td>
+            <td>${detalhesArray.join('')}</td>
+        </tr>`;
+    });
+
+    html += `</tbody></table></div>`;
+    html += `
+        <div class="no-print" style="text-align:center; padding: 20px;">
+            <button onclick="window.print()" style="padding: 12px 24px; font-size: 16px; font-weight: bold; cursor:pointer; background:#5a3fcf; color: white; border: none; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">🖨️ Imprimir / Salvar em PDF</button>
+        </div>
+    </body></html>`;
+
+    const printWin = window.open('', '_blank');
+    if(printWin) {
+        printWin.document.write(html);
+        printWin.document.close();
+    } else {
+        alert('O bloqueador de pop-ups impediu a abertura do relatório. Permita os pop-ups e tente novamente.');
+    }
 }
 
 // ---- Editor Toolbar Helpers ----
