@@ -567,9 +567,14 @@ function verRespostasQuest(qId) {
                                     </div>
                                 </td>
                                 <td style="text-align:center">
-                                    <button class="btn btn-danger btn-sm" onclick="excluirRespostaAluno('${r.id}')">
-                                        🗑️ Excluir Resposta
-                                    </button>
+                                    <div class="flex gap-2 justify-center">
+                                        <button class="btn btn-outline btn-sm" onclick="imprimirProvaAluno('${r.id}')" title="Imprimir Prova">
+                                            🖨️ Imprimir
+                                        </button>
+                                        <button class="btn btn-danger btn-sm" onclick="excluirRespostaAluno('${r.id}')" title="Excluir Resposta">
+                                            🗑️
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         `).join('')}
@@ -743,3 +748,189 @@ window.abrirRelatorioTrabalho = abrirRelatorioTrabalho;
 window.execCmd = execCmd;
 window.promptInsertImage = promptInsertImage;
 window.promptInsertVideo = promptInsertVideo;
+
+/**
+ * Imprime a prova individual do aluno com suas respostas e o espelho de correção
+ */
+function imprimirProvaAluno(respId) {
+    const r = _respostas.find(x => x.id === respId);
+    if (!r) return;
+    const q = _questionarios.find(x => x.id === r.questionario_id);
+    if (!q) return;
+
+    const questoes = JSON.parse(q.questoes_json || '[]');
+    const mapResp = JSON.parse(r.respostas_json || '{}');
+
+    let html = `
+        <html>
+        <head>
+            <title>Prova: ${r.aluno_nome} - ${q.titulo}</title>
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.5; color: #333; padding: 40px; }
+                .header { border-bottom: 2px solid #5a3fcf; padding-bottom: 10px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: flex-end; }
+                .cabecalho-info { font-size: 0.9rem; color: #666; }
+                h1 { margin: 0; color: #5a3fcf; font-size: 1.6rem; }
+                .questao { margin-bottom: 25px; page-break-inside: avoid; border: 1px solid #eee; padding: 15px; border-radius: 8px; }
+                .enunciado { font-weight: bold; margin-bottom: 15px; font-size: 1.1rem; display: flex; gap: 10px; }
+                .q-num { background: #5a3fcf; color: white; min-width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+                .resposta-aluno { background: #f8f9fa; padding: 12px; border-radius: 6px; border-left: 4px solid #ddd; margin-top: 10px; }
+                .feedback { margin-top: 8px; font-size: 0.85rem; font-weight: bold; }
+                .correto { color: #1e8e3e; }
+                .errado { color: #d93025; }
+                .nota-final { font-size: 1.2rem; font-weight: bold; text-align: right; margin-top: 30px; padding-top: 15px; border-top: 1px solid #eee; }
+                @media print { .no-print { display: none; } body { padding: 0; } }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <div>
+                    <h1>${q.titulo}</h1>
+                    <div class="cabecalho-info">
+                        <strong>Aluno:</strong> ${r.aluno_nome}<br>
+                        <strong>Data de envio:</strong> ${new Date(parseInt(r.data_envio)).toLocaleString()}
+                    </div>
+                </div>
+                <div style="text-align:right">
+                    <div class="nota-final">Nota: ${r.nota}</div>
+                </div>
+            </div>
+
+            ${questoes.map((quest, idx) => {
+                const respAluno = formatarResposta(quest, mapResp);
+                const acertou = verificarSeCorreto(quest, mapResp);
+                const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
+
+                let feedbackHtml = '';
+                if (!isManual) {
+                    feedbackHtml = acertou 
+                        ? `<div class="feedback correto">✓ Resposta Correta (${quest.valor} pts)</div>`
+                        : `<div class="feedback errado">✗ Resposta Incorreta (Gabarito: ${formatarGabarito(quest)})</div>`;
+                } else {
+                    feedbackHtml = `<div class="feedback" style="color:#666">Aguardando correção manual/Avaliação do professor</div>`;
+                }
+
+                return `
+                    <div class="questao">
+                        <div class="enunciado">
+                            <span class="q-num">${idx + 1}</span>
+                            <span>${quest.enunciado}</span>
+                        </div>
+                        <div class="resposta-aluno">
+                            <strong>Sua resposta:</strong><br>
+                            <div style="margin-top:5px; white-space: pre-wrap;">${respAluno}</div>
+                        </div>
+                        ${feedbackHtml}
+                    </div>
+                `;
+            }).join('')}
+
+            <div class="no-print" style="text-align:center; margin-top:30px;">
+                <button onclick="window.print()" style="padding:12px 24px; background:#5a3fcf; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">🖨️ Imprimir Prova</button>
+            </div>
+        </body>
+        </html>
+    `;
+
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
+}
+
+function formatarResposta(quest, mapResp) {
+    const t = quest.tipo || 'multipla_escolha';
+    if (t === 'multipla_escolha' || t === 'foco_negativo' || t === 'assercao_razao') {
+        const idx = parseInt(mapResp[quest.id]);
+        if (isNaN(idx)) return 'Não respondida';
+        if (t === 'assercao_razao') {
+            const labels = [
+                'As duas são verdadeiras e a II ajuda a explicar a I.',
+                'As duas são verdadeiras, mas a II NÃO explica a I.',
+                'A I é verdadeira, mas a II é falsa.',
+                'A I é falsa, mas a II é verdadeira.',
+                'Ambas as proposições são falsas.'
+            ];
+            return labels[idx] || 'N/A';
+        }
+        return `${String.fromCharCode(65 + idx)}) ${quest.opcoes[idx] || 'N/A'}`;
+    }
+    if (t === 'verdadeiro_falso') {
+        const val = mapResp[quest.id];
+        if (!val) return 'Não respondida';
+        return val === 'V' ? 'Certo / Verdadeiro' : 'Errado / Falso';
+    }
+    if (t === 'associacao') {
+        return (quest.col_a || []).map((a, ai) => {
+            const rIdx = parseInt(mapResp[`${quest.id}_${ai}`]);
+            const respTxt = !isNaN(rIdx) ? quest.col_b[rIdx] : 'Não selecionado';
+            return `• ${a} ➔ ${respTxt}`;
+        }).join('<br>');
+    }
+    if (t === 'completamento') {
+        const lacunas = (quest.opcoes || []);
+        let result = quest.txt_lacuna || '';
+        lacunas.forEach((g, gi) => {
+            const r = mapResp[`${quest.id}_${gi}`] || '_____';
+            result = result.replace('__', `<strong style="text-decoration:underline">${r}</strong>`);
+        });
+        return result;
+    }
+    if (t === 'ordenacao') {
+        const itens = (quest.itens_ordem || []);
+        const ordemAluno = [];
+        itens.forEach((text, ii) => {
+            const pos = parseInt(mapResp[`${quest.id}_${ii}`]);
+            if (!isNaN(pos)) ordemAluno[pos] = text;
+        });
+        return ordemAluno.map((txt, i) => `${i+1}º: ${txt || '???'}`).join('<br>');
+    }
+    return mapResp[quest.id] || 'Nenhum texto informado';
+}
+
+function verificarSeCorreto(quest, mapResp) {
+    const t = quest.tipo || 'multipla_escolha';
+    if (t === 'multipla_escolha' || t === 'foco_negativo' || t === 'assercao_razao') {
+        return parseInt(mapResp[quest.id]) === quest.correta;
+    }
+    if (t === 'verdadeiro_falso') {
+        const corr = quest.correta === true ? 'V' : 'F';
+        return mapResp[quest.id] === corr;
+    }
+    if (t === 'associacao') {
+        let ok = true;
+        (quest.col_a || []).forEach((_, ai) => {
+            if (parseInt(mapResp[`${quest.id}_${ai}`]) !== ai) ok = false;
+        });
+        return ok;
+    }
+    if (t === 'completamento') {
+        let ok = true;
+        (quest.opcoes || []).forEach((g, gi) => {
+            if ((mapResp[`${quest.id}_${gi}`] || '').toLowerCase().trim() !== g.toLowerCase().trim()) ok = false;
+        });
+        return ok;
+    }
+    if (t === 'ordenacao') {
+        let ok = true;
+        (quest.itens_ordem || []).forEach((_, ii) => {
+            if (parseInt(mapResp[`${quest.id}_${ii}`]) !== ii) ok = false;
+        });
+        return ok;
+    }
+    return false;
+}
+
+function formatarGabarito(quest) {
+    const t = quest.tipo || 'multipla_escolha';
+    if (t === 'multipla_escolha' || t === 'foco_negativo' || t === 'assercao_razao') {
+        const idx = quest.correta;
+        if (t === 'assercao_razao') return `Opção ${idx + 1}`;
+        return `${String.fromCharCode(65 + idx)}) ${quest.opcoes[idx] || ''}`;
+    }
+    if (t === 'verdadeiro_falso') return quest.correta ? 'Verdadeiro' : 'Falso';
+    if (t === 'associacao') return 'Relacionamento original';
+    if (t === 'completamento') return (quest.opcoes || []).join(', ');
+    if (t === 'ordenacao') return 'Ordem original';
+    return '-';
+}
+
+window.imprimirProvaAluno = imprimirProvaAluno;
