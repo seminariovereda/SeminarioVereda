@@ -234,12 +234,13 @@ function abrirQuestionarioAluno(qId) {
             <form id="form-aluno-resposta" onsubmit="enviarRespostaAluno(event, '${q.id}')">
                 ${questoes.map((quest, idx) => `
                     <div class="card" style="margin-bottom:16px">
-                        <div style="font-weight:700; margin-bottom:12px">${idx + 1}. ${quest.enunciado}</div>
-                        <div style="display:flex; flex-direction:column; gap:8px">
+                        <div style="font-weight:700; font-size: 1.05rem; margin-bottom:12px; color: var(--primary-light)">${idx + 1}. ${quest.enunciado}</div>
+                        <div style="display:flex; flex-direction:column; gap:10px">
                             ${quest.opcoes.map((opt, oIdx) => `
-                                <label style="display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; hover:background:rgba(255,255,255,0.05)">
-                                    <input type="radio" name="q_${quest.id}" value="${oIdx}" required>
-                                    <span style="font-size:0.9rem">${opt}</span>
+                                <label style="display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; background:rgba(255,255,255,0.02); transition: all 0.2s;" onmouseenter="this.style.background='rgba(255,255,255,0.06)'" onmouseleave="this.style.background='rgba(255,255,255,0.02)'">
+                                    <input type="radio" name="q_${quest.id}" value="${oIdx}" required style="width:20px; height:20px; flex-shrink:0; cursor:pointer;" onchange="this.parentElement.parentElement.querySelectorAll('label').forEach(l=>{l.style.borderColor='var(--border)'; l.querySelector('span:last-of-type').style.fontWeight='normal'}); this.parentElement.style.borderColor='var(--primary)'; this.parentElement.querySelector('span:last-of-type').style.fontWeight='bold'">
+                                    <span style="font-weight:800; font-size:1rem; color:var(--text2); min-width: 24px;">${String.fromCharCode(65 + oIdx)})</span>
+                                    <span style="font-size:0.95rem; flex:1; transition: font-weight 0.2s;">${opt}</span>
                                 </label>
                             `).join('')}
                         </div>
