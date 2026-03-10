@@ -66,9 +66,12 @@ function renderQuestionariosAdmin(aulaId) {
                         <div style="font-weight:700">${q.titulo}</div>
                         <div class="text-xs text-muted">Criado em ${new Date(parseInt(q.data_criacao)).toLocaleDateString()}</div>
                     </div>
-                    <div class="flex gap-2">
-                        <button class="btn btn-outline btn-sm" onclick="editarQuestionario('${q.id}')">✏️ Editar</button>
-                        <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📊 Notas</button>
+                    <div class="flex gap-2 items-center">
+                        <button class="btn btn-sm ${q.ativo === '1' ? 'btn-outline' : 'btn-primary'}" onclick="toggleQuestionarioAtivo('${q.id}')" title="${q.ativo === '1' ? 'Ocultar dos alunos' : 'Mostrar aos alunos'}">
+                            ${q.ativo === '1' ? '🟢 Disponível' : '⚪ Indisponível'}
+                        </button>
+                        <button class="btn btn-outline btn-sm" onclick="editarQuestionario('${q.id}')">✏️</button>
+                        <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📊</button>
                         <button class="btn btn-danger btn-sm" onclick="excluirQuest('${q.id}')">🗑️</button>
                     </div>
                 </div>
@@ -789,6 +792,19 @@ window.abrirRelatorioTrabalho = abrirRelatorioTrabalho;
 window.execCmd = execCmd;
 window.promptInsertImage = promptInsertImage;
 window.promptInsertVideo = promptInsertVideo;
+
+async function toggleQuestionarioAtivo(id) {
+    const q = _questionarios.find(x => x.id === id);
+    if (!q) return;
+    
+    q.ativo = q.ativo === '1' ? '0' : '1';
+    await salvarQuestionarios();
+    toast(`Trabalho ${q.ativo === '1' ? 'disponível' : 'indisponível'} agora!`, 'success');
+    
+    const aulaId = document.getElementById('q-manager-aula-id').value;
+    renderQuestionariosAdmin(aulaId);
+}
+window.toggleQuestionarioAtivo = toggleQuestionarioAtivo;
 
 /**
  * Imprime a prova individual do aluno com suas respostas e o espelho de correção
