@@ -120,23 +120,24 @@ function renderEditorQuestoes() {
                 <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes.splice(${idx},1);renderEditorQuestoes()">remover</button>
             </div>
             <div class="form-group">
-                <label>Enunciado da Questão</label>
-                <input value="${String(q.enunciado||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].enunciado = this.value" placeholder="Digite a pergunta...">
+                <label>Enunciado da Questão / Pergunta principal</label>
+                <input type="text" value="${String(q.enunciado||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].enunciado = this.value" onchange="_currentEditorQuestoes[${idx}].enunciado = this.value" placeholder="Qual é a capital do Brasil?">
             </div>
             <div class="form-group">
-                <label>Opções de Resposta (Múltipla Escolha)</label>
+                <label>Opções de Resposta</label>
                 ${(q.opcoes || []).map((opt, oIdx) => `
-                    <div class="flex gap-2 items-center" style="margin-bottom:5px">
-                        <input type="radio" name="correct_${q.id}" ${q.correta === oIdx ? 'checked' : ''} onclick="_currentEditorQuestoes[${idx}].correta = ${oIdx}">
-                        <input style="flex:1" value="${String(opt||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value" placeholder="Opção ${oIdx + 1}">
-                        <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes[${idx}].opcoes.splice(${oIdx}, 1); if(_currentEditorQuestoes[${idx}].correta >= _currentEditorQuestoes[${idx}].opcoes.length) _currentEditorQuestoes[${idx}].correta = Math.max(0, _currentEditorQuestoes[${idx}].opcoes.length - 1); renderEditorQuestoes()">X</button>
+                    <div class="flex gap-2 items-center" style="margin-bottom:8px">
+                        <div style="font-weight:800; width:22px; color:var(--primary-light)">${String.fromCharCode(65 + oIdx)})</div>
+                        <input type="radio" name="correct_${q.id}" ${q.correta === oIdx ? 'checked' : ''} onclick="_currentEditorQuestoes[${idx}].correta = ${oIdx}; document.querySelectorAll('input[name=correct_${q.id}]').forEach((el,i)=>el.checked=(i===${oIdx}))" title="Marcar como alternativa CORRETA">
+                        <input type="text" style="flex:1" value="${String(opt||'').replace(/"/g, '&quot;')}" onkeyup="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value" onchange="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value" placeholder="Digite o texto da alternativa..." autocomplete="off">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes[${idx}].opcoes.splice(${oIdx}, 1); if(_currentEditorQuestoes[${idx}].correta >= _currentEditorQuestoes[${idx}].opcoes.length) _currentEditorQuestoes[${idx}].correta = Math.max(0, _currentEditorQuestoes[${idx}].opcoes.length - 1); renderEditorQuestoes()" title="Remover alternativa">✕</button>
                     </div>
                 `).join('')}
-                <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" onclick="if(!_currentEditorQuestoes[${idx}].opcoes) _currentEditorQuestoes[${idx}].opcoes = []; _currentEditorQuestoes[${idx}].opcoes.push(''); renderEditorQuestoes()">+ Adicionar Opção</button>
+                <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" onclick="if(!_currentEditorQuestoes[${idx}].opcoes) _currentEditorQuestoes[${idx}].opcoes = []; _currentEditorQuestoes[${idx}].opcoes.push(''); renderEditorQuestoes()">+ Adicionar Nova Opção</button>
             </div>
-            <div class="form-group">
-                <label>Valor (Pontos)</label>
-                <input type="number" step="0.1" value="${q.valor}" oninput="_currentEditorQuestoes[${idx}].valor = parseFloat(this.value)">
+            <div class="form-group" style="margin-top:10px">
+                <label>Valor (Pontos desta questão)</label>
+                <input type="number" step="0.1" value="${q.valor}" onchange="_currentEditorQuestoes[${idx}].valor = parseFloat(this.value)">
             </div>
         </div>
     `).join('');
