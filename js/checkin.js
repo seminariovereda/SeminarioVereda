@@ -158,48 +158,6 @@ ${renderAnunciosPortal(anuncios, modulos)}
 ${renderQuestionariosPortal(aluno, modulos)}
 ${gerarWidgetProximaAula(aulas, modulos, minhas)}
 
-    <!-- Boletim de Notas (Oculto temporariamente) -->
-    <!--
-    <div class="card" style="margin-bottom:20px">
-      <div style="font-weight:700;margin-bottom:12px">📝 Boletim de Notas</div>
-      <div style="overflow-x:auto">
-        <table style="width:100%;font-size:0.85rem;border-collapse:collapse">
-          <thead>
-            <tr style="border-bottom:1px solid var(--border)">
-              <th style="text-align:left;padding:8px">Módulo</th>
-              <th style="padding:8px">AV1</th>
-              <th style="padding:8px">AV2</th>
-              <th style="padding:8px">Rec</th>
-              <th style="padding:8px">Média</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${modulos.filter(m => m.id !== 'mod_inaugural').map(m => {
-        const n = notas.find(not => not.aluno_id === aluno.id && not.modulo_id === m.id) || { av1: '-', av2: '-', av3: '-' };
-        const av1 = parseFloat(n.av1) || 0;
-        const av2 = parseFloat(n.av2) || 0;
-        const av3 = n.av3 ? parseFloat(n.av3) : null;
-        const mParcial = (av1 + (av2 * 2)) / 3;
-        let mFinal = mParcial;
-        if (mParcial < 6 && av3 !== null) mFinal = (mParcial + av3) / 2;
-
-        const gradeColor = mFinal >= 6 ? 'var(--success)' : 'var(--danger)';
-        const hasGrades = n.av1 !== '-' || n.av2 !== '-';
-
-        return `
-              <tr style="border-bottom:1px solid rgba(255,255,255,0.03)">
-                <td style="padding:8px;text-align:left">${m.nome}</td>
-                <td style="padding:8px;text-align:center">${n.av1}</td>
-                <td style="padding:8px;text-align:center">${n.av2}</td>
-                <td style="padding:8px;text-align:center">${n.av3 || '-'}</td>
-                <td style="padding:8px;text-align:center;font-weight:700;color:${hasGrades ? gradeColor : 'inherit'}">${hasGrades ? mFinal.toFixed(1) : '-'}</td>
-              </tr>`;
-      }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    -->
 
     <!-- Por módulo -->
     <div class="card" style="margin-bottom:20px">
