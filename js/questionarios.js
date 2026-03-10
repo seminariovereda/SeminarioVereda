@@ -1,0 +1,320 @@
+// ============================================================
+// questionarios.js — Trabalhos e Questionários Online
+// ============================================================
+
+let _questionarios = [];
+let _respostas = [];
+const Q_HEADERS = ['id', 'modulo_id', 'titulo', 'descricao_html', 'questoes_json', 'data_criacao', 'ativo'];
+const R_HEADERS = ['id', 'questionario_id', 'aluno_id', 'aluno_nome', 'respostas_json', 'nota', 'data_envio', 'status'];
+
+// ---- Data Layer ----
+async function carregarQuestionarios(refresh = false) {
+    try {
+        const txt = await ghRawGet('questionarios.csv', refresh);
+        _questionarios = parseCsv(txt);
+    } catch { _questionarios = []; }
+    return _questionarios;
+}
+
+async function carregarRespostas(refresh = false) {
+    try {
+        const txt = await ghRawGet('respostas.csv', refresh);
+        _respostas = parseCsv(txt);
+    } catch { _respostas = []; }
+    return _respostas;
+}
+
+async function salvarQuestionarios() {
+    const csv = serializeCsv(Q_HEADERS, _questionarios);
+    await ghWriteFile('questionarios.csv', csv, 'Atualização de questionários');
+}
+
+async function salvarRespostas() {
+    const csv = serializeCsv(R_HEADERS, _respostas);
+    await ghWriteFile('respostas.csv', csv, 'Atualização de respostas/notas');
+}
+
+// ---- Editor (Admin) ----
+let _currentEditorQuestoes = [];
+
+async function openQuestaoManager(moduloId) {
+    const mod = _modulos.find(m => m.id === moduloId);
+    await Promise.all([carregarQuestionarios(), carregarRespostas()]);
+    document.getElementById('q-manager-title').textContent = `Questões: ${mod.nome}`;
+    document.getElementById('q-manager-modulo-id').value = moduloId;
+    renderQuestionariosAdmin(moduloId);
+    document.getElementById('modal-q-manager').classList.add('open');
+}
+
+function renderQuestionariosAdmin(moduloId) {
+    const lista = _questionarios.filter(q => q.modulo_id === moduloId);
+    const wrap = document.getElementById('q-admin-lista');
+
+    if (lista.length === 0) {
+        wrap.innerHTML = `<div class="text-center text-muted" style="padding:20px">Nenhum trabalho criado para este módulo.</div>`;
+    } else {
+        wrap.innerHTML = lista.map(q => `
+            <div class="card" style="margin-bottom:12px; border-left: 4px solid var(--primary)">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <div style="font-weight:700">${q.titulo}</div>
+                        <div class="text-xs text-muted">Criado em ${new Date(parseInt(q.data_criacao)).toLocaleDateString()}</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📊 Notas</button>
+                        <button class="btn btn-danger btn-sm" onclick="excluirQuest('${q.id}')">🗑️</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function novoQuestionario() {
+    _currentEditorQuestoes = [];
+    document.getElementById('form-q-editor').reset();
+    document.getElementById('q-editor-html').innerHTML = ''; // Rich Text Editor Area
+    renderEditorQuestoes();
+    document.getElementById('modal-q-editor').classList.add('open');
+}
+
+function addQuestaoEditor() {
+    _currentEditorQuestoes.push({
+        id: genId(),
+        enunciado: '',
+        opcoes: ['', '', '', ''],
+        correta: 0,
+        valor: 2.5
+    });
+    renderEditorQuestoes();
+}
+
+function renderEditorQuestoes() {
+    const wrap = document.getElementById('q-editor-questoes-list');
+    wrap.innerHTML = _currentEditorQuestoes.map((q, idx) => `
+        <div class="card" style="margin-top:10px; background: rgba(0,0,0,0.1)">
+            <div class="flex justify-between" style="margin-bottom:10px">
+                <span class="badge badge-purple">Questão ${idx + 1}</span>
+                <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes.splice(${idx},1);renderEditorQuestoes()">remover</button>
+            </div>
+            <div class="form-group">
+                <label>Enunciado da Questão</label>
+                <input value="${q.enunciado}" oninput="_currentEditorQuestoes[${idx}].enunciado = this.value" placeholder="Digite a pergunta...">
+            </div>
+            <div class="form-group">
+                <label>Opções de Resposta (Múltipla Escolha)</label>
+                ${q.opcoes.map((opt, oIdx) => `
+                    <div class="flex gap-2 items-center" style="margin-bottom:5px">
+                        <input type="radio" name="correct_${q.id}" ${q.correta === oIdx ? 'checked' : ''} onchange="_currentEditorQuestoes[${idx}].correta = ${oIdx}">
+                        <input style="flex:1" value="${opt}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value" placeholder="Opção ${oIdx + 1}">
+                    </div>
+                `).join('')}
+            </div>
+            <div class="form-group">
+                <label>Valor (Pontos)</label>
+                <input type="number" step="0.1" value="${q.valor}" oninput="_currentEditorQuestoes[${idx}].valor = parseFloat(this.value)">
+            </div>
+        </div>
+    `).join('');
+}
+
+async function salvarQuestionarioForm(e) {
+    e.preventDefault();
+    const f = e.target;
+    const moduloId = document.getElementById('q-manager-modulo-id').value;
+
+    const novo = {
+        id: genId(),
+        modulo_id: moduloId,
+        titulo: f.titulo.value.trim(),
+        descricao_html: document.getElementById('q-editor-html').innerHTML,
+        questoes_json: JSON.stringify(_currentEditorQuestoes),
+        data_criacao: Date.now().toString(),
+        ativo: '1'
+    };
+
+    _questionarios.push(novo);
+    await salvarQuestionarios();
+    toast('Questionário publicado!', 'success');
+    document.getElementById('modal-q-editor').classList.remove('open');
+    renderQuestionariosAdmin(moduloId);
+}
+
+// ---- Lógica de Resposta (Aluno) ----
+async function renderQuestionariosPortal(aluno, modulos) {
+    const qList = _questionarios.filter(q => q.ativo === '1');
+    if (qList.length === 0) return '';
+
+    // Filtra apenas questionários de módulos que o aluno está (ou mostra todos se for geral)
+    // No portal, o aluno já está logado, então temos acesso aos dados dele.
+
+    return `
+        <div class="card" style="margin-bottom:20px; border-color: var(--primary)">
+            <div style="font-weight:800; margin-bottom:16px; color: var(--primary-light); display:flex; align-items:center; gap:8px">
+                <span>📝 Trabalhos e Avaliações Online</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px">
+                ${qList.map(q => {
+        const mod = modulos.find(m => m.id === q.modulo_id);
+        const jaResp = _respostas.find(r => r.questionario_id === q.id && r.aluno_id === aluno.id);
+        return `
+                        <div class="flex justify-between items-center" style="padding:12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:var(--radius-sm)">
+                            <div>
+                                <div style="font-weight:600; font-size:0.953rem">${q.titulo}</div>
+                                <div class="text-xs text-muted">${mod ? mod.nome : 'Geral'}</div>
+                            </div>
+                            <div>
+                                ${jaResp
+                ? `<span class="badge ${jaResp.status === 'corrigido' ? 'badge-green' : 'badge-gold'}">Nota: ${jaResp.nota}</span>`
+                : `<button class="btn btn-primary btn-sm" onclick="abrirQuestionarioAluno('${q.id}')">Responder</button>`
+            }
+                            </div>
+                        </div>
+                    `;
+    }).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function abrirQuestionarioAluno(qId) {
+    const q = _questionarios.find(x => x.id === qId);
+    if (!q) return;
+
+    const wrap = document.getElementById('portal-content');
+    const questoes = JSON.parse(q.questoes_json || '[]');
+
+    wrap.innerHTML = `
+        <div style="animation: fadeUp 0.4s ease">
+            <button class="btn btn-outline btn-sm" onclick="renderFrequenciaAluno(_alunoPortal)" style="margin-bottom:20px">← Voltar</button>
+            <h2 style="font-weight:800; margin-bottom:8px">${q.titulo}</h2>
+            <div class="card" style="margin-bottom:24px; font-size:0.9rem; line-height:1.6">
+                ${q.descricao_html}
+            </div>
+            
+            <form id="form-aluno-resposta" onsubmit="enviarRespostaAluno(event, '${q.id}')">
+                ${questoes.map((quest, idx) => `
+                    <div class="card" style="margin-bottom:16px">
+                        <div style="font-weight:700; margin-bottom:12px">${idx + 1}. ${quest.enunciado}</div>
+                        <div style="display:flex; flex-direction:column; gap:8px">
+                            ${quest.opcoes.map((opt, oIdx) => `
+                                <label style="display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; hover:background:rgba(255,255,255,0.05)">
+                                    <input type="radio" name="q_${quest.id}" value="${oIdx}" required>
+                                    <span style="font-size:0.9rem">${opt}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+                <button type="submit" class="btn btn-primary w-full" style="padding:16px; font-weight:700; margin-top:20px">🚀 Finalizar e Enviar Trabalho</button>
+            </form>
+        </div>
+    `;
+    window.scrollTo(0, 0);
+}
+
+async function enviarRespostaAluno(e, qId) {
+    e.preventDefault();
+    const q = _questionarios.find(x => x.id === qId);
+    if (!q) return;
+
+    const btn = e.target.querySelector('button');
+    btn.disabled = true; btn.textContent = '⏳ Enviando...';
+
+    const questoes = JSON.parse(q.questoes_json || '[]');
+    const form = new FormData(e.target);
+    const respMap = {};
+    let notaAuto = 0;
+
+    questoes.forEach(quest => {
+        const resp = form.get(`q_${quest.id}`);
+        respMap[quest.id] = resp;
+        if (parseInt(resp) === quest.correta) {
+            notaAuto += quest.valor;
+        }
+    });
+
+    const novaResp = {
+        id: genId(),
+        questionario_id: qId,
+        aluno_id: _alunoPortal.id,
+        aluno_nome: _alunoPortal.nome,
+        respostas_json: JSON.stringify(respMap),
+        nota: notaAuto.toFixed(1),
+        data_envio: Date.now().toString(),
+        status: 'corrigido' // Como é múltipla escolha, já corrige na hora
+    };
+
+    _respostas.push(novaResp);
+    await salvarRespostas();
+
+    alert(`Parabéns! Trabalho enviado com sucesso.\nSua nota automática: ${notaAuto.toFixed(1)}`);
+    renderFrequenciaAluno(_alunoPortal);
+}
+
+// ---- Notas/Correção (Admin) ----
+function verRespostasQuest(qId) {
+    const q = _questionarios.find(x => x.id === qId);
+    const resps = _respostas.filter(r => r.questionario_id === qId);
+
+    const wrap = document.getElementById('q-respost-lista');
+    document.getElementById('q-respost-title').textContent = `Resultados: ${q.titulo}`;
+
+    if (resps.length === 0) {
+        wrap.innerHTML = `<div class="text-center text-muted" style="padding:40px">Nenhum aluno respondeu ainda.</div>`;
+    } else {
+        wrap.innerHTML = resps.map(r => `
+            <div class="flex justify-between items-center" style="padding:12px; border-bottom:1px solid var(--border)">
+                <div>
+                    <div style="font-weight:600">${r.aluno_nome}</div>
+                    <div class="text-xs text-muted">Enviado em ${new Date(parseInt(r.data_envio)).toLocaleString()}</div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <input type="number" step="0.1" value="${r.nota}" style="width:60px; text-align:center" onchange="atribuirNotaManual('${r.id}', this.value)">
+                    <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}">${r.nota}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById('modal-q-respostas').classList.add('open');
+}
+
+async function atribuirNotaManual(respId, novaNota) {
+    const idx = _respostas.findIndex(r => r.id === respId);
+    if (idx < 0) return;
+
+    _respostas[idx].nota = parseFloat(novaNota).toFixed(1);
+    _respostas[idx].status = 'corrigido';
+
+    try {
+        await salvarRespostas();
+        toast('Nota atualizada!', 'success');
+    } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
+}
+
+async function excluirQuest(id) {
+    if (!confirm('Deseja excluir este trabalho permanentemente?')) return;
+    _questionarios = _questionarios.filter(q => q.id !== id);
+    await salvarQuestionarios();
+    toast('Excluído.', 'success');
+    renderQuestionariosAdmin(document.getElementById('q-manager-modulo-id').value);
+}
+
+// ---- Editor Toolbar Helpers ----
+function execCmd(command, value = null) {
+    document.execCommand(command, false, value);
+}
+
+function promptInsertImage() {
+    const url = prompt('Cole o link (URL) da imagem:');
+    if (url) execCmd('insertImage', url);
+}
+
+function promptInsertVideo() {
+    const url = prompt('Cole o link do vídeo (YouTube/Vimeo Embed):');
+    if (url) {
+        const html = `<div class="video-container" contenteditable="false"><iframe src="${url}" frameborder="0" allowfullscreen></iframe></div><p><br></p>`;
+        execCmd('insertHTML', html);
+    }
+}

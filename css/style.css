@@ -633,6 +633,46 @@ tr:hover td {
     position: relative;
 }
 
+.modal-xl {
+    max-width: 950px;
+    width: 95%;
+}
+
+.rich-editor-toolbar {
+    border: 1px solid var(--border);
+    border-bottom: none;
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.rich-editor-toolbar button {
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.rich-editor-toolbar button:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.video-container {
+    position: relative;
+    padding-bottom: 56.25%;
+    height: 0;
+    overflow: hidden;
+    max-width: 100%;
+    margin: 10px 0;
+    border-radius: var(--radius-sm);
+}
+
+.video-container iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
 .modal-title {
     font-size: 1.2rem;
     font-weight: 700;

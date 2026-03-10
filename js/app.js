@@ -19,6 +19,7 @@ function navigate(page, param) {
     else if (page === 'financas') initFinancas();
     else if (page === 'notas') renderNotas();
     else if (page === 'dash-turma') renderDashTurma();
+    else if (page === 'anuncios') Promise.all([carregarModulos(), carregarAnuncios()]).then(renderAnunciosAdmin);
     else if (page === 'dash-aluno') { _currentDashAlunoId = param; renderDashAluno(param); }
     else if (page === 'admins') { carregarAdmins().then(renderAdmins); }
 }
@@ -66,6 +67,9 @@ async function inicializarCsvs() {
         { path: 'modulos.csv', content: 'id,nome,professor,foto_prof_url,descricao,carga_horaria,data_inicio,data_fim,data_av1,data_av2,data_av3\n' },
         { path: 'notas.csv', content: 'id,aluno_id,modulo_id,av1,av2,av3\n' },
         { path: 'aulas.csv', content: 'id,data,hora_inicio,hora_fim,modulo_id,codigo_dia,link_checkin\n' },
+        { path: 'anuncios.csv', content: 'id,titulo,modulo_id,texto,autor_id,autor_nome,data_criacao\n' },
+        { path: 'questionarios.csv', content: 'id,modulo_id,titulo,descricao_html,questoes_json,data_criacao,ativo\n' },
+        { path: 'respostas.csv', content: 'id,questionario_id,aluno_id,aluno_nome,respostas_json,nota,data_envio,status\n' },
         { path: 'pagamentos.csv', content: 'id,aluno_id,mes_ref,valor,data_pagamento,confirmado_por\n' },
         { path: 'admins.csv', content: 'id,nome,telefone,senha_hash,nivel\nadm001,Administrador 1,,, \nadm002,Administrador 2,,,\nadm003,Administrador 3,,,\n' }
     ];

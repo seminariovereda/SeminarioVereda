@@ -113,7 +113,7 @@ async function renderDashAluno(alunoId) {
   if (!el) return;
   el.innerHTML = `<div class="text-center text-muted" style="padding:40px">⏳ Carregando...</div>`;
 
-  await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas(), carregarModulos()]);
+  await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas(), carregarModulos(), carregarNotas()]);
 
   const aluno = _alunos.find(a => a.id === alunoId);
   if (!aluno) { el.innerHTML = '<div class="text-center">Aluno não encontrado.</div>'; return; }
@@ -164,17 +164,43 @@ async function renderDashAluno(alunoId) {
         </div>
       </div>
       <div class="card">
-        <div style="font-size:1.1rem;font-weight:700;margin-bottom:12px">📚 Por Módulo</div>
-        ${Object.entries(porModulo).map(([mid, v]) => {
-        const mod = mid === '_sem' ? { nome: 'Sem módulo' } : (_modulos.find(m => m.id === mid) || { nome: mid });
-        const mpct = v.total > 0 ? ((v.pres / v.total) * 100).toFixed(0) : 0;
-        return `<div style="margin-bottom:10px">
-            <div class="flex justify-between text-sm"><span>${mod.nome}</span><span style="color:var(--primary-light)">${mpct}%</span></div>
-            <div style="background:rgba(255,255,255,0.07);border-radius:4px;height:6px;margin-top:4px">
-              <div style="background:var(--primary);height:6px;border-radius:4px;width:${mpct}%;transition:width 0.5s"></div>
-            </div>
-          </div>`;
+        <div style="font-size:1.1rem;font-weight:700;margin-bottom:12px">📝 Boletim de Notas</div>
+        <div class="table-wrap">
+            <table style="font-size:0.85rem">
+                <thead>
+                    <tr>
+                        <th style="text-align:left">Módulo</th>
+                        <th>AV1</th>
+                        <th>AV2</th>
+                        <th>Rec</th>
+                        <th>Média</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${_modulos.filter(m => m.id !== 'mod_inaugural').map(m => {
+        const n = _notas.find(not => not.aluno_id === alunoId && not.modulo_id === m.id) || { av1: '-', av2: '-', av3: '-' };
+        const av1 = parseFloat(n.av1) || 0;
+        const av2 = parseFloat(n.av2) || 0;
+        const av3 = n.av3 ? parseFloat(n.av3) : null;
+        const mParcial = (av1 + (av2 * 2)) / 3;
+        let mFinal = mParcial;
+        if (mParcial < 6 && av3 !== null) mFinal = (mParcial + av3) / 2;
+
+        const gradeColor = mFinal >= 6 ? 'var(--success)' : 'var(--danger)';
+        const hasGrades = n.av1 !== '-' || n.av2 !== '-';
+
+        return `
+                        <tr>
+                            <td style="text-align:left">${m.nome}</td>
+                            <td>${n.av1}</td>
+                            <td>${n.av2}</td>
+                            <td>${n.av3 || '-'}</td>
+                            <td style="font-weight:700;color:${hasGrades ? gradeColor : 'inherit'}">${hasGrades ? mFinal.toFixed(1) : '-'}</td>
+                        </tr>`;
       }).join('')}
+                </tbody>
+            </table>
+        </div>
       </div>
     </div>
     <div class="card">

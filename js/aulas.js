@@ -104,111 +104,103 @@ function aulaVerPresentes(aulaId) {
 
     // Filtra presenças desta data (e módulo se houver)
     const pres = _presencas.filter(p => {
-        // Se a aula tem modulo_id, tenta bater. Caso contrário apenas a data.
         if (a.modulo_id && p.modulo_id) {
             return p.data_aula === a.data && p.modulo_id === a.modulo_id;
         }
         return p.data_aula === a.data;
     });
 
+    const jaPresentesIds = new Set(pres.map(p => p.aluno_id));
+    const busca = document.getElementById('add-presenca-busca').value.toLowerCase();
+
+    // Atualiza Título
     document.getElementById('modal-presentes-title').innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-right:30px">
             <div>
-                <span style="display:block;font-size:1rem">Presentes: ${fmtDate(a.data)}</span>
-                <span class="badge badge-gold">${pres.length} alunos</span>
+                <span style="display:block;font-size:1.1rem;font-weight:800">Chamada: ${fmtDate(a.data)}</span>
+                <span style="font-size:0.85rem;color:var(--text2)">${_modulos.find(m => m.id === a.modulo_id)?.nome || 'Sem módulo'}</span>
             </div>
-            <button class="btn btn-outline btn-sm" onclick="aulaImprimirPresentes('${aulaId}')" style="margin-right:10px">🖨️ Imprimir Lista</button>
+            <button class="btn btn-outline btn-sm" onclick="aulaImprimirPresentes('${aulaId}')" style="margin-right:10px">🖨️ Imprimir</button>
         </div>
     `;
 
     document.getElementById('modal-presentes').classList.add('open');
-    const el = document.getElementById('presentes-lista');
-
-    // Limpa busca
-    document.getElementById('add-presenca-busca').value = '';
-    document.getElementById('add-presenca-resultados').innerHTML = '';
-    // Salva ID da aula atual para uso nas funções auxiliares
     document.getElementById('modal-presentes').dataset.aulaId = aulaId;
 
-    if (pres.length === 0) {
-        el.innerHTML = '<div class="text-center text-muted" style="padding:20px">Ninguém registrado nesta aula ainda.</div>';
-        return;
+    const elPresentes = document.getElementById('presentes-lista');
+    const elAusentes = document.getElementById('ausentes-lista');
+
+    // Mapeia alunos com base na busca
+    const alunosFiltrados = _alunos.filter(al => al.nome.toLowerCase().includes(busca));
+
+    const listaPresentes = alunosFiltrados
+        .filter(al => jaPresentesIds.has(al.id))
+        .map(al => {
+            const pInfo = pres.find(p => p.aluno_id === al.id);
+            return {
+                id: al.id,
+                nome: al.nome,
+                foto: al.foto_url,
+                hora: pInfo ? pInfo.hora_confirmacao : '--'
+            };
+        }).sort((x, y) => x.nome.localeCompare(y.nome));
+
+    const listaAusentes = alunosFiltrados
+        .filter(al => !jaPresentesIds.has(al.id))
+        .sort((x, y) => x.nome.localeCompare(y.nome));
+
+    // Atualiza contadores
+    document.getElementById('count-presentes').textContent = jaPresentesIds.size;
+    document.getElementById('count-ausentes').textContent = _alunos.length - jaPresentesIds.size;
+
+    // Renderiza Presentes
+    if (listaPresentes.length === 0) {
+        elPresentes.innerHTML = `<div class="text-center text-muted" style="padding:24px;font-size:0.85rem">${busca ? 'Nenhum presente com este nome.' : 'Ninguém registrado ainda.'}</div>`;
+    } else {
+        elPresentes.innerHTML = listaPresentes.map(al => `
+            <div class="flex flex-center justify-between" style="padding:8px 12px;border-bottom:1px solid var(--border);background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);margin-bottom:4px">
+                <div class="flex flex-center gap-3">
+                    ${avatarHtml(al.nome, al.foto, 34)}
+                    <div>
+                        <div style="font-weight:600;font-size:0.9rem">${al.nome}</div>
+                        <div class="text-xs text-muted">Confirmado às ${al.hora}</div>
+                    </div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="aulaRemoverPresenca('${al.id}', '${a.id}', '${a.data}')" style="padding:4px 8px" title="Remover presença">remover ✕</button>
+            </div>`).join('');
     }
 
-    // Mapeia para alunos
-    const lista = pres.map(p => {
-        const aluno = _alunos.find(al => al.id === p.aluno_id);
-        return {
-            id: p.aluno_id,
-            nome: aluno ? aluno.nome : 'Aluno desconhecido',
-            foto: aluno ? aluno.foto_url : '',
-            hora: p.hora_confirmacao || '--'
-        };
-    }).sort((x, y) => x.nome.localeCompare(y.nome));
-
-    el.innerHTML = lista.map(al => `
-    <div class="flex flex-center justify-between" style="padding:10px 12px;border-bottom:1px solid var(--border)">
-      <div class="flex flex-center gap-3">
-        ${avatarHtml(al.nome, al.foto, 36)}
-        <div>
-          <div style="font-weight:600;font-size:0.9rem">${al.nome}</div>
-          <div class="text-xs text-muted">Confirmado às ${al.hora}</div>
-        </div>
-      </div>
-      <button class="btn btn-danger btn-sm" onclick="aulaRemoverPresenca('${al.id}', '${a.id}', '${a.data}')" title="Remover presença">🗑️</button>
-    </div>`).join('');
+    // Renderiza Ausentes
+    if (listaAusentes.length === 0) {
+        elAusentes.innerHTML = `<div class="text-center text-muted" style="padding:24px;font-size:0.85rem">${busca ? 'Nenhum aluno encontrado.' : 'Todos estão presentes! 🎉'}</div>`;
+    } else {
+        elAusentes.innerHTML = listaAusentes.map(al => `
+            <div class="flex flex-center justify-between" style="padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;hover:background:rgba(255,255,255,0.05)"
+                 onclick="aulaLancarPresencaManual('${al.id}', '${a.id}', '${a.data}')">
+                <div class="flex flex-center gap-3">
+                    ${avatarHtml(al.nome, al.foto, 34)}
+                    <span style="font-size:0.9rem">${al.nome}</span>
+                </div>
+                <button class="btn btn-success btn-sm" style="padding:4px 10px;background:var(--success);border:none;color:white">Dar Presença</button>
+            </div>`).join('');
+    }
 }
 
 // ---- Funções de Manipulação de Presença Manual ----
 
-function aulaFiltrarAlunosParaAdicionar() {
-    const busca = document.getElementById('add-presenca-busca').value.toLowerCase();
-    const res = document.getElementById('add-presenca-resultados');
-    const aulaId = document.getElementById('modal-presentes').dataset.aulaId;
-    const aula = _aulas.find(x => x.id === aulaId);
-    if (!aula) return;
-
-    if (busca.length < 2) { res.innerHTML = ''; return; }
-
-    const jaPresentesIds = new Set(_presencas
-        .filter(p => p.data_aula === aula.data && (aula.modulo_id ? p.modulo_id === aula.modulo_id : true))
-        .map(p => p.aluno_id)
-    );
-
-    const filtrados = _alunos.filter(a =>
-        a.nome.toLowerCase().includes(busca) && !jaPresentesIds.has(a.id)
-    ).slice(0, 5);
-
-    if (filtrados.length === 0) {
-        res.innerHTML = '<div class="text-center text-sm text-muted" style="padding:8px">Nenhum aluno disponível.</div>';
-        return;
-    }
-
-    res.innerHTML = filtrados.map(a => `
-        <div class="flex flex-center justify-between" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.05)"
-             onclick="aulaLancarPresencaManual('${a.id}', '${aula.id}', '${aula.data}')">
-            <div class="flex flex-center gap-3">
-                ${avatarHtml(a.nome, a.foto_url, 28)}
-                <span class="text-sm">${a.nome}</span>
-            </div>
-            <span class="text-xs" style="color:var(--primary-light)">➕ Adicionar</span>
-        </div>
-    `).join('');
-}
-
 async function aulaLancarPresencaManual(alunoId, aulaId, data) {
     if (typeof manusearPresencaManual === 'function') {
-        const modal = document.getElementById('modal-presentes');
+        const btn = event.currentTarget.querySelector('button');
+        if (btn) btn.disabled = true;
         await manusearPresencaManual(alunoId, aulaId, data, false);
-        // Recarrega a lista do modal após adicionar
         aulaVerPresentes(aulaId);
     }
 }
 
 async function aulaRemoverPresenca(alunoId, aulaId, data) {
     if (typeof manusearPresencaManual === 'function') {
+        if (!confirm('Remover esta presença?')) return;
         await manusearPresencaManual(alunoId, aulaId, data, true);
-        // Recarrega a lista do modal após remover
         aulaVerPresentes(aulaId);
     }
 }
