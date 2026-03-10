@@ -955,6 +955,35 @@ canvas {
     flex-shrink: 0;
 }
 
+/* ---- Portal Aluno Layout ---- */
+.portal-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 24px;
+    padding-top: 48px;
+    background: radial-gradient(ellipse at top, rgba(124, 92, 252, 0.15) 0%, transparent 60%);
+}
+
+.portal-card {
+    max-width: 550px;
+    width: 100%;
+    background: var(--card);
+    border: 1px solid rgba(124, 92, 252, 0.25);
+    border-radius: 20px;
+    padding: 32px;
+    box-shadow: var(--glow), var(--shadow);
+    animation: fadeUp 0.5s ease;
+    backdrop-filter: blur(12px);
+}
+
+.portal-footer {
+    margin-top: 20px;
+    text-align: center;
+}
+
 /* ---- Responsive ---- */
 @media(max-width:768px) {
     nav {
@@ -966,14 +995,95 @@ canvas {
     }
 
     .container {
-        padding: 16px;
+        padding: 12px;
     }
 
     .modal {
-        padding: 20px;
+        padding: 15px;
+    }
+}
+
+@media(max-width:600px) {
+    html {
+        font-size: 18px; /* Texto base maior para celulares */
     }
 
-    .checkin-card {
-        padding: 28px 20px;
+    .portal-layout {
+        padding: 5px; /* Quase nenhum padding lateral */
+        padding-top: 15px;
+    }
+
+    .portal-card {
+        padding: 24px 14px;
+        border-radius: 12px;
+        max-width: 100%;
+        border: none; /* Simplifica o visual no celular */
+        box-shadow: none; /* Remove brilho excessivo */
+    }
+
+    #portal-content {
+        font-size: 1rem; /* Baseado no html 18px */
+    }
+
+    .card {
+        padding: 16px 12px;
+        border-radius: 10px;
+    }
+
+    .btn {
+        padding: 14px 18px;
+        font-size: 1rem;
+        width: 100%; /* Botões ocupam toda a largura */
+        justify-content: center;
+    }
+
+    h2 {
+        font-size: 1.6rem;
+    }
+
+    .text-sm {
+        font-size: 0.9rem;
+    }
+
+    /* Ajuste para inputs ficarem maiores em touch */
+    input, select, textarea {
+        font-size: 18px !important; 
+        padding: 14px !important;
+    }
+
+    .aluno-card-big {
+        flex-direction: column;
+        text-align: center;
+        padding: 20px 10px;
+    }
+
+    .aluno-avatar-big {
+        width: 80px;
+        height: 80px;
+    }
+
+    .stat-number {
+        font-size: 1.8rem;
+    }
+
+    /* Tabelas em celular precisam de cuidado */
+    table {
+        font-size: 0.95rem;
+    }
+    
+    th, td {
+        padding: 10px 8px;
+    }
+
+    .mobile-hide {
+        display: none !important;
+    }
+
+    .justify-center-mobile {
+        justify-content: center !important;
+    }
+
+    .dashboard-aluno-nome {
+        font-size: 1.5rem !important;
     }
 }

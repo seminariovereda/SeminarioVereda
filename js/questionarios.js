@@ -500,11 +500,17 @@ function abrirQuestionarioAluno(qId) {
     style.innerHTML = `
         .q-label-option { display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; background:rgba(255,255,255,0.02); transition: all 0.2s; }
         .q-label-option:hover { background:rgba(255,255,255,0.06); }
-        .q-label-option input { width:20px; height:20px; flex-shrink:0; cursor:pointer; }
-        .q-option-abc { font-weight:800; font-size:1rem; color:var(--text2); min-width: 24px; }
-        .q-option-text { font-size:0.95rem; flex:1; }
-        .q-header-quest { font-weight:700; font-size: 1.05rem; margin-bottom:12px; display:flex; gap:10px; color: var(--primary-light) }
-        .q-num { background:var(--primary); color:white; width:24px; height:24px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:0.8rem; flex-shrink:0; }
+        .q-label-option input { width:24px; height:24px; flex-shrink:0; cursor:pointer; }
+        .q-option-abc { font-weight:800; font-size:1.1rem; color:var(--text2); min-width: 28px; }
+        .q-option-text { font-size:1.1rem; flex:1; }
+        .q-header-quest { font-weight:700; font-size: 1.2rem; margin-bottom:12px; display:flex; gap:10px; color: var(--primary-light) }
+        .q-num { background:var(--primary); color:white; width:28px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:0.9rem; flex-shrink:0; }
+        @media(max-width:600px) {
+            .q-label-option { padding: 18px 12px; gap: 8px; }
+            .q-option-abc { font-size: 1.2rem; }
+            .q-header-quest { font-size: 1.25rem; }
+            .q-num { width: 32px; height: 32px; font-size: 1rem; }
+        }
     `;
     document.head.appendChild(style);
 

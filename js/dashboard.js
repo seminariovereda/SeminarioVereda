@@ -136,31 +136,33 @@ async function renderDashAluno(alunoId) {
   const ringColor = parseFloat(pct) >= 75 ? '#22c55e' : parseFloat(pct) >= 50 ? '#f5c518' : '#ff4d6d';
 
   el.innerHTML = `
-    <div class="aluno-card-big">
+    <div class="aluno-card-big" style="margin-bottom: 24px;">
       <div class="aluno-avatar-big">${aluno.foto_url
-      ? `<img src="${aluno.foto_url}" style="width:72px;height:72px;border-radius:50%;object-fit:cover" onerror="this.remove()">`
+      ? `<img src="${aluno.foto_url}" style="width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="this.remove()">`
       : initials(aluno.nome)}</div>
       <div style="flex:1">
-        <div style="font-size:1.3rem;font-weight:800">${aluno.nome}</div>
+        <div class="dashboard-aluno-nome" style="font-weight:800">${aluno.nome}</div>
         <div class="text-sm text-muted">${aluno.email || ''} &bull; ${aluno.bairro || ''}</div>
-        <div class="flex gap-2" style="margin-top:8px">
-          <span class="badge badge-purple">📞 ${aluno.telefone || '—'}</span>
-          <span class="badge badge-gold">🏠 ${aluno.bairro || '—'}</span>
+        <div class="flex gap-2 justify-center-mobile" style="margin-top:12px">
+          <span class="badge badge-purple" style="font-size:0.85rem">📞 ${aluno.telefone || '—'}</span>
+          <span class="badge badge-gold" style="font-size:0.85rem">🏠 ${aluno.bairro || '—'}</span>
         </div>
       </div>
     </div>
     <div class="grid-2 mb-4">
-      <div class="card" style="display:flex;align-items:center;gap:24px">
-        <svg width="86" height="86" viewBox="0 0 86 86">
-          <circle cx="43" cy="43" r="38" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
-          <circle cx="43" cy="43" r="38" fill="none" stroke="${ringColor}" stroke-width="8"
-            stroke-dasharray="${2 * Math.PI * 38}" stroke-dashoffset="${2 * Math.PI * 38 * (1 - parseFloat(pct) / 100)}"
-            stroke-linecap="round" transform="rotate(-90 43 43)"/>
-          <text x="43" y="47" text-anchor="middle" fill="${ringColor}" font-size="16" font-weight="800" font-family="Inter">${pct}%</text>
-        </svg>
-        <div>
-          <div style="font-size:1.1rem;font-weight:700">Frequência</div>
-          <div class="text-sm text-muted">${minhasPresencas.length} de ${aulasRealizadas.length} aulas</div>
+      <div class="card" style="display:flex;align-items:center;justify-content:center;gap:24px">
+        <div class="mobile-hide">
+            <svg width="86" height="86" viewBox="0 0 86 86">
+              <circle cx="43" cy="43" r="38" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
+              <circle cx="43" cy="43" r="38" fill="none" stroke="${ringColor}" stroke-width="8"
+                stroke-dasharray="${2 * Math.PI * 38}" stroke-dashoffset="${2 * Math.PI * 38 * (1 - parseFloat(pct) / 100)}"
+                stroke-linecap="round" transform="rotate(-90 43 43)"/>
+              <text x="43" y="47" text-anchor="middle" fill="${ringColor}" font-size="16" font-weight="800" font-family="Inter">${pct}%</text>
+            </svg>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:1.2rem;font-weight:800;color:${ringColor}">${pct}% Frequência</div>
+          <div class="text-sm text-muted">${minhasPresencas.length} presenças em ${aulasRealizadas.length} aulas</div>
         </div>
       </div>
       <div class="card">

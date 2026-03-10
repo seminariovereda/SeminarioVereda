@@ -13,7 +13,7 @@
     <link rel="apple-touch-icon" href="icon.png">
     <link rel="manifest" href="manifest.json">
 
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=10.20">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
@@ -118,15 +118,13 @@
         </div>
 
         <!-- ==================== PORTAL ALUNO (público) ==================== -->
-        <div id="page-portal" class="page"
-            style="display:none;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;padding:24px;padding-top:48px;background:radial-gradient(ellipse at top,rgba(124,92,252,0.15) 0%,transparent 60%)">
-            <div
-                style="max-width:500px;width:100%;background:var(--card);border:1px solid rgba(124,92,252,0.25);border-radius:20px;padding:32px;box-shadow:var(--glow),var(--shadow);animation:fadeUp 0.5s ease">
+        <div id="page-portal" class="page portal-layout">
+            <div class="portal-card">
                 <div id="portal-content">
                     <div class="text-center text-muted">Carregando...</div>
                 </div>
             </div>
-            <p class="text-sm text-muted" style="margin-top:20px;text-align:center">
+            <p class="text-sm text-muted portal-footer">
                 É administrador? <a href="." style="color:var(--primary-light);text-decoration:none">Acesse o painel</a>
             </p>
         </div>
@@ -655,20 +653,20 @@
         </div>
 
         <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
-        <script src="js/config.js?v=10.19"></script>
-        <script src="js/github.js?v=10.19"></script>
-        <script src="js/csv.js?v=10.19"></script>
-        <script src="js/admin-auth.js?v=10.19"></script>
-        <script src="js/alunos.js?v=10.19"></script>
-        <script src="js/modulos.js?v=10.19"></script>
-        <script src="js/aulas.js?v=10.19"></script>
-        <script src="js/checkin.js?v=10.19"></script>
-        <script src="js/financas.js?v=10.19"></script>
-        <script src="js/notas.js?v=10.19"></script>
-        <script src="js/dashboard.js?v=10.19"></script>
-        <script src="js/anuncios.js?v=10.19"></script>
-        <script src="js/questionarios.js?v=10.19"></script>
-        <script src="js/app.js?v=10.19"></script>
+        <script src="js/config.js?v=10.20"></script>
+        <script src="js/github.js?v=10.20"></script>
+        <script src="js/csv.js?v=10.20"></script>
+        <script src="js/admin-auth.js?v=10.20"></script>
+        <script src="js/alunos.js?v=10.20"></script>
+        <script src="js/modulos.js?v=10.20"></script>
+        <script src="js/aulas.js?v=10.20"></script>
+        <script src="js/checkin.js?v=10.20"></script>
+        <script src="js/financas.js?v=10.20"></script>
+        <script src="js/notas.js?v=10.20"></script>
+        <script src="js/dashboard.js?v=10.20"></script>
+        <script src="js/anuncios.js?v=10.20"></script>
+        <script src="js/questionarios.js?v=10.20"></script>
+        <script src="js/app.js?v=10.20"></script>
 
         <script>
             // Ativa classes display corretas (as pages usam display:none no CSS)
