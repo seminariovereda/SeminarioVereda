@@ -308,18 +308,39 @@ function verRespostasQuest(qId) {
     if (resps.length === 0) {
         wrap.innerHTML = `<div class="text-center text-muted" style="padding:40px">Nenhum aluno respondeu ainda.</div>`;
     } else {
-        wrap.innerHTML = resps.map(r => `
-            <div class="flex justify-between items-center" style="padding:12px; border-bottom:1px solid var(--border)">
-                <div>
-                    <div style="font-weight:600">${r.aluno_nome}</div>
-                    <div class="text-xs text-muted">Enviado em ${new Date(parseInt(r.data_envio)).toLocaleString()}</div>
-                </div>
-                <div class="flex items-center gap-3">
-                    <input type="number" step="0.1" value="${r.nota}" style="width:60px; text-align:center" onchange="atribuirNotaManual('${r.id}', this.value)">
-                    <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}">${r.nota}</span>
-                </div>
+        wrap.innerHTML = `
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Aluno</th>
+                            <th style="text-align:center">Data de Envio</th>
+                            <th style="text-align:center">Nota Atual</th>
+                            <th style="text-align:center">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${resps.map(r => `
+                            <tr>
+                                <td><div style="font-weight:600">${r.aluno_nome}</div></td>
+                                <td style="text-align:center" class="text-xs text-muted">${new Date(parseInt(r.data_envio)).toLocaleString()}</td>
+                                <td style="text-align:center">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding: 4px;" onchange="atribuirNotaManual('${r.id}', this.value)">
+                                        <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}">${r.nota}</span>
+                                    </div>
+                                </td>
+                                <td style="text-align:center">
+                                    <button class="btn btn-danger btn-sm" onclick="excluirRespostaAluno('${r.id}')">
+                                        🗑️ Excluir Resposta
+                                    </button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
             </div>
-        `).join('');
+        `;
     }
 
     document.getElementById('modal-q-respostas').classList.add('open');
@@ -336,6 +357,23 @@ async function atribuirNotaManual(respId, novaNota) {
         await salvarRespostas();
         toast('Nota atualizada!', 'success');
     } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
+}
+
+async function excluirRespostaAluno(respId) {
+    if (!confirm('Deseja excluir permanentemente a resposta deste aluno? Isso permitirá que ele responda novamente ao questionário.')) return;
+    const idx = _respostas.findIndex(r => r.id === respId);
+    if (idx < 0) return;
+
+    const qId = _respostas[idx].questionario_id;
+    _respostas.splice(idx, 1);
+
+    try {
+        await salvarRespostas();
+        toast('Resposta excluída com sucesso!', 'success');
+        verRespostasQuest(qId);
+    } catch (e) {
+        toast('Erro ao excluir resposta: ' + e.message, 'error');
+    }
 }
 
 async function excluirQuest(id) {
@@ -450,3 +488,22 @@ function promptInsertVideo() {
         execCmd('insertHTML', html);
     }
 }
+
+// Globalizar funções
+window.openQuestaoManager = openQuestaoManager;
+window.renderQuestionariosAdmin = renderQuestionariosAdmin;
+window.novoQuestionario = novoQuestionario;
+window.editarQuestionario = editarQuestionario;
+window.addQuestaoEditor = addQuestaoEditor;
+window.salvarQuestionarioForm = salvarQuestionarioForm;
+window.renderQuestionariosPortal = renderQuestionariosPortal;
+window.abrirQuestionarioAluno = abrirQuestionarioAluno;
+window.enviarRespostaAluno = enviarRespostaAluno;
+window.verRespostasQuest = verRespostasQuest;
+window.atribuirNotaManual = atribuirNotaManual;
+window.excluirRespostaAluno = excluirRespostaAluno;
+window.excluirQuest = excluirQuest;
+window.abrirRelatorioTrabalho = abrirRelatorioTrabalho;
+window.execCmd = execCmd;
+window.promptInsertImage = promptInsertImage;
+window.promptInsertVideo = promptInsertVideo;
