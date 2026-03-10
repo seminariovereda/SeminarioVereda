@@ -4,7 +4,8 @@
 
 let _questionarios = [];
 let _respostas = [];
-const Q_HEADERS = ['id', 'modulo_id', 'titulo', 'descricao_html', 'questoes_json', 'data_criacao', 'ativo'];
+let _currentQuestionarioId = null;
+const Q_HEADERS = ['id', 'modulo_id', 'titulo', 'descricao_html', 'questoes_json', 'data_criacao', 'ativo', 'aula_id'];
 const R_HEADERS = ['id', 'questionario_id', 'aluno_id', 'aluno_nome', 'respostas_json', 'nota', 'data_envio', 'status'];
 
 // ---- Data Layer ----
@@ -37,17 +38,21 @@ async function salvarRespostas() {
 // ---- Editor (Admin) ----
 let _currentEditorQuestoes = [];
 
-async function openQuestaoManager(moduloId) {
-    const mod = _modulos.find(m => m.id === moduloId);
+async function openQuestaoManager(aulaId) {
+    const aula = _aulas.find(a => a.id === aulaId);
+    if (!aula) return;
+    const mod = _modulos.find(m => m.id === aula.modulo_id);
+
     await Promise.all([carregarQuestionarios(), carregarRespostas()]);
-    document.getElementById('q-manager-title').textContent = `Questões: ${mod.nome}`;
-    document.getElementById('q-manager-modulo-id').value = moduloId;
-    renderQuestionariosAdmin(moduloId);
+    document.getElementById('q-manager-title').textContent = `Trabalhos: Aula em ${fmtDate(aula.data)} (${mod ? mod.nome : 'Sem Módulo'})`;
+    document.getElementById('q-manager-modulo-id').value = aula.modulo_id || '';
+    document.getElementById('q-manager-aula-id').value = aulaId;
+    renderQuestionariosAdmin(aulaId);
     document.getElementById('modal-q-manager').classList.add('open');
 }
 
-function renderQuestionariosAdmin(moduloId) {
-    const lista = _questionarios.filter(q => q.modulo_id === moduloId);
+function renderQuestionariosAdmin(aulaId) {
+    const lista = _questionarios.filter(q => q.aula_id === aulaId || (!q.aula_id && q.modulo_id === document.getElementById('q-manager-modulo-id').value));
     const wrap = document.getElementById('q-admin-lista');
 
     if (lista.length === 0) {
@@ -61,6 +66,7 @@ function renderQuestionariosAdmin(moduloId) {
                         <div class="text-xs text-muted">Criado em ${new Date(parseInt(q.data_criacao)).toLocaleDateString()}</div>
                     </div>
                     <div class="flex gap-2">
+                        <button class="btn btn-outline btn-sm" onclick="editarQuestionario('${q.id}')">✏️ Editar</button>
                         <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📊 Notas</button>
                         <button class="btn btn-danger btn-sm" onclick="excluirQuest('${q.id}')">🗑️</button>
                     </div>
@@ -71,9 +77,25 @@ function renderQuestionariosAdmin(moduloId) {
 }
 
 function novoQuestionario() {
+    _currentQuestionarioId = null;
     _currentEditorQuestoes = [];
     document.getElementById('form-q-editor').reset();
     document.getElementById('q-editor-html').innerHTML = ''; // Rich Text Editor Area
+    renderEditorQuestoes();
+    document.getElementById('modal-q-editor').classList.add('open');
+}
+
+function editarQuestionario(id) {
+    const q = _questionarios.find(x => x.id === id);
+    if (!q) return;
+
+    _currentQuestionarioId = q.id;
+    _currentEditorQuestoes = JSON.parse(q.questoes_json || '[]');
+    
+    const f = document.getElementById('form-q-editor');
+    f.titulo.value = q.titulo || '';
+    document.getElementById('q-editor-html').innerHTML = q.descricao_html || '';
+
     renderEditorQuestoes();
     document.getElementById('modal-q-editor').classList.add('open');
 }
@@ -99,16 +121,18 @@ function renderEditorQuestoes() {
             </div>
             <div class="form-group">
                 <label>Enunciado da Questão</label>
-                <input value="${q.enunciado}" oninput="_currentEditorQuestoes[${idx}].enunciado = this.value" placeholder="Digite a pergunta...">
+                <input value="${String(q.enunciado||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].enunciado = this.value" placeholder="Digite a pergunta...">
             </div>
             <div class="form-group">
                 <label>Opções de Resposta (Múltipla Escolha)</label>
-                ${q.opcoes.map((opt, oIdx) => `
+                ${(q.opcoes || []).map((opt, oIdx) => `
                     <div class="flex gap-2 items-center" style="margin-bottom:5px">
-                        <input type="radio" name="correct_${q.id}" ${q.correta === oIdx ? 'checked' : ''} onchange="_currentEditorQuestoes[${idx}].correta = ${oIdx}">
-                        <input style="flex:1" value="${opt}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value" placeholder="Opção ${oIdx + 1}">
+                        <input type="radio" name="correct_${q.id}" ${q.correta === oIdx ? 'checked' : ''} onclick="_currentEditorQuestoes[${idx}].correta = ${oIdx}">
+                        <input style="flex:1" value="${String(opt||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value" placeholder="Opção ${oIdx + 1}">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes[${idx}].opcoes.splice(${oIdx}, 1); if(_currentEditorQuestoes[${idx}].correta >= _currentEditorQuestoes[${idx}].opcoes.length) _currentEditorQuestoes[${idx}].correta = Math.max(0, _currentEditorQuestoes[${idx}].opcoes.length - 1); renderEditorQuestoes()">X</button>
                     </div>
                 `).join('')}
+                <button type="button" class="btn btn-outline btn-sm" style="margin-top:8px" onclick="if(!_currentEditorQuestoes[${idx}].opcoes) _currentEditorQuestoes[${idx}].opcoes = []; _currentEditorQuestoes[${idx}].opcoes.push(''); renderEditorQuestoes()">+ Adicionar Opção</button>
             </div>
             <div class="form-group">
                 <label>Valor (Pontos)</label>
@@ -122,22 +146,33 @@ async function salvarQuestionarioForm(e) {
     e.preventDefault();
     const f = e.target;
     const moduloId = document.getElementById('q-manager-modulo-id').value;
+    const aulaId = document.getElementById('q-manager-aula-id').value;
 
-    const novo = {
-        id: genId(),
-        modulo_id: moduloId,
-        titulo: f.titulo.value.trim(),
-        descricao_html: document.getElementById('q-editor-html').innerHTML,
-        questoes_json: JSON.stringify(_currentEditorQuestoes),
-        data_criacao: Date.now().toString(),
-        ativo: '1'
-    };
+    if (_currentQuestionarioId) {
+        const idx = _questionarios.findIndex(q => q.id === _currentQuestionarioId);
+        if (idx >= 0) {
+            _questionarios[idx].titulo = f.titulo.value.trim();
+            _questionarios[idx].descricao_html = document.getElementById('q-editor-html').innerHTML;
+            _questionarios[idx].questoes_json = JSON.stringify(_currentEditorQuestoes);
+        }
+    } else {
+        const novo = {
+            id: genId(),
+            modulo_id: moduloId,
+            titulo: f.titulo.value.trim(),
+            descricao_html: document.getElementById('q-editor-html').innerHTML,
+            questoes_json: JSON.stringify(_currentEditorQuestoes),
+            data_criacao: Date.now().toString(),
+            ativo: '1',
+            aula_id: aulaId
+        };
+        _questionarios.push(novo);
+    }
 
-    _questionarios.push(novo);
     await salvarQuestionarios();
-    toast('Questionário publicado!', 'success');
+    toast('Questionário salvo com sucesso!', 'success');
     document.getElementById('modal-q-editor').classList.remove('open');
-    renderQuestionariosAdmin(moduloId);
+    renderQuestionariosAdmin(aulaId);
 }
 
 // ---- Lógica de Resposta (Aluno) ----
@@ -156,12 +191,14 @@ async function renderQuestionariosPortal(aluno, modulos) {
             <div style="display:flex; flex-direction:column; gap:12px">
                 ${qList.map(q => {
         const mod = modulos.find(m => m.id === q.modulo_id);
+        const aula = _aulas.find(a => a.id === q.aula_id);
+        const dataAula = aula ? `&bull; Aula: ${fmtDate(aula.data)}` : '';
         const jaResp = _respostas.find(r => r.questionario_id === q.id && r.aluno_id === aluno.id);
         return `
                         <div class="flex justify-between items-center" style="padding:12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:var(--radius-sm)">
                             <div>
                                 <div style="font-weight:600; font-size:0.953rem">${q.titulo}</div>
-                                <div class="text-xs text-muted">${mod ? mod.nome : 'Geral'}</div>
+                                <div class="text-xs text-muted">${mod ? mod.nome : 'Geral'} ${dataAula}</div>
                             </div>
                             <div>
                                 ${jaResp
@@ -298,7 +335,7 @@ async function excluirQuest(id) {
     _questionarios = _questionarios.filter(q => q.id !== id);
     await salvarQuestionarios();
     toast('Excluído.', 'success');
-    renderQuestionariosAdmin(document.getElementById('q-manager-modulo-id').value);
+    renderQuestionariosAdmin(document.getElementById('q-manager-aula-id').value);
 }
 
 // ---- Editor Toolbar Helpers ----

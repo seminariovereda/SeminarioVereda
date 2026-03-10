@@ -86,6 +86,7 @@ function renderAulas() {
         <div class="text-sm text-muted">${a.hora_inicio} → ${a.hora_fim} &bull; Código: <code style="color:var(--gold)">${a.codigo_dia}</code></div>
       </div>
         <div class="flex gap-2">
+          <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos e Questionários">📝</button>
           <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')" title="Ver presentes">👥</button>
           <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar para WhatsApp">🟢</button>
           <button class="btn btn-outline btn-sm" onclick="navigator.clipboard.writeText('${link}').then(()=>toast('Link copiado!','success'))" title="Copiar link">📋</button>

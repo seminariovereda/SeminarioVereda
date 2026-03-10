@@ -47,7 +47,6 @@ function renderModulos() {
           📅 ${fmtDate(m.data_inicio)} → ${fmtDate(m.data_fim)}
         </div>
         <div class="flex gap-2 mt-4">
-          <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${m.id}')">📝 Trabalhos</button>
           <button class="btn btn-outline btn-sm" onclick="moduloEditar('${m.id}')">✏️ Editar</button>
           <button class="btn btn-danger btn-sm" onclick="moduloExcluir('${m.id}')">🗑️</button>
         </div>

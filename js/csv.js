@@ -3,29 +3,55 @@
 // ============================================================
 
 function parseCsv(text) {
-    const lines = text.trim().split('\n').filter(l => l.trim());
-    if (lines.length < 1) return [];
-    const headers = lines[0].split(',').map(h => h.trim());
-    return lines.slice(1).map(line => {
-        const vals = splitCsvLine(line);
+    if (!text || !text.trim()) return [];
+    
+    // Split character by character correctly supporting newlines inside quotes
+    const rows = [];
+    let curRow = [];
+    let curCol = '';
+    let inQ = false;
+    
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (c === '"') {
+            if (inQ && text[i + 1] === '"') {
+                curCol += '"';
+                i++;
+            } else {
+                inQ = !inQ;
+            }
+        } else if (c === ',' && !inQ) {
+            curRow.push(curCol);
+            curCol = '';
+        } else if ((c === '\n' || c === '\r') && !inQ) {
+            if (c === '\r' && text[i + 1] === '\n') i++; // skip \n of \r\n
+            curRow.push(curCol);
+            rows.push(curRow);
+            curRow = [];
+            curCol = '';
+        } else {
+            curCol += c;
+        }
+    }
+    if (curCol || curRow.length > 0) {
+        curRow.push(curCol);
+        rows.push(curRow);
+    }
+    
+    // Filter out empty rows at the end
+    while (rows.length > 0 && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0].trim() === '') {
+        rows.pop();
+    }
+    
+    if (rows.length < 1) return [];
+    const headers = rows[0].map(h => h.trim());
+    return rows.slice(1).map(row => {
         const obj = {};
-        headers.forEach((h, i) => { obj[h] = (vals[i] || '').trim(); });
+        headers.forEach((h, i) => { obj[h] = (row[i] || '').trim(); });
         return obj;
     });
 }
 
-function splitCsvLine(line) {
-    const result = [];
-    let cur = '', inQ = false;
-    for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"') { inQ = !inQ; continue; }
-        if (c === ',' && !inQ) { result.push(cur); cur = ''; continue; }
-        cur += c;
-    }
-    result.push(cur);
-    return result;
-}
 
 function csvEscape(val) {
     const s = String(val ?? '');

@@ -516,8 +516,9 @@
             <div class="modal">
                 <button class="modal-close"
                     onclick="document.getElementById('modal-q-manager').classList.remove('open')">✕</button>
-                <div class="modal-title" id="q-manager-title">Questões do Módulo</div>
+                <div class="modal-title" id="q-manager-title">Trabalhos da Aula</div>
                 <input type="hidden" id="q-manager-modulo-id">
+                <input type="hidden" id="q-manager-aula-id">
                 <div id="q-admin-lista" style="max-height: 400px; overflow-y: auto; margin-bottom: 20px;"></div>
                 <button class="btn btn-primary w-full" onclick="novoQuestionario()">+ Criar Novo Trabalho</button>
             </div>
@@ -651,20 +652,20 @@
         </div>
 
         <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
-        <script src="js/config.js?v=10.8"></script>
-        <script src="js/github.js?v=10.8"></script>
-        <script src="js/csv.js?v=10.8"></script>
-        <script src="js/admin-auth.js?v=10.8"></script>
-        <script src="js/alunos.js?v=10.8"></script>
-        <script src="js/modulos.js?v=10.8"></script>
-        <script src="js/aulas.js?v=10.8"></script>
-        <script src="js/checkin.js?v=10.8"></script>
-        <script src="js/financas.js?v=10.9"></script>
-        <script src="js/notas.js?v=10.9"></script>
-        <script src="js/dashboard.js?v=10.9"></script>
-        <script src="js/anuncios.js?v=10.9"></script>
-        <script src="js/questionarios.js?v=10.9"></script>
-        <script src="js/app.js?v=10.9"></script>
+        <script src="js/config.js?v=10.11"></script>
+        <script src="js/github.js?v=10.11"></script>
+        <script src="js/csv.js?v=10.11"></script>
+        <script src="js/admin-auth.js?v=10.11"></script>
+        <script src="js/alunos.js?v=10.11"></script>
+        <script src="js/modulos.js?v=10.11"></script>
+        <script src="js/aulas.js?v=10.11"></script>
+        <script src="js/checkin.js?v=10.11"></script>
+        <script src="js/financas.js?v=10.11"></script>
+        <script src="js/notas.js?v=10.11"></script>
+        <script src="js/dashboard.js?v=10.11"></script>
+        <script src="js/anuncios.js?v=10.11"></script>
+        <script src="js/questionarios.js?v=10.11"></script>
+        <script src="js/app.js?v=10.11"></script>
 
         <script>
             // Ativa classes display corretas (as pages usam display:none no CSS)
