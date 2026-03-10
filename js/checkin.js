@@ -155,10 +155,11 @@ async function renderFrequenciaAluno(aluno) {
     </div>
     
 ${renderAnunciosPortal(anuncios, modulos)}
-${renderQuestionariosPortal(aluno, modulos)}
+<!-- ${renderQuestionariosPortal(aluno, modulos)} -->
 ${gerarWidgetProximaAula(aulas, modulos, minhas)}
 
-    <!-- Boletim de Notas -->
+    <!-- Boletim de Notas (Oculto temporariamente) -->
+    <!--
     <div class="card" style="margin-bottom:20px">
       <div style="font-weight:700;margin-bottom:12px">📝 Boletim de Notas</div>
       <div style="overflow-x:auto">
@@ -198,6 +199,7 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas)}
         </table>
       </div>
     </div>
+    -->
 
     <!-- Por módulo -->
     <div class="card" style="margin-bottom:20px">
