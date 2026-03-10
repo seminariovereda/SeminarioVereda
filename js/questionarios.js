@@ -178,7 +178,7 @@ async function salvarQuestionarioForm(e) {
 }
 
 // ---- Lógica de Resposta (Aluno) ----
-async function renderQuestionariosPortal(aluno, modulos) {
+function renderQuestionariosPortal(aluno, modulos) {
     const qList = _questionarios.filter(q => q.ativo === '1');
     if (qList.length === 0) return '';
 
