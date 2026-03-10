@@ -155,7 +155,7 @@ async function renderFrequenciaAluno(aluno) {
     </div>
     
 ${renderAnunciosPortal(anuncios, modulos)}
-<!-- ${renderQuestionariosPortal(aluno, modulos)} -->
+${renderQuestionariosPortal(aluno, modulos)}
 ${gerarWidgetProximaAula(aulas, modulos, minhas)}
 
     <!-- Boletim de Notas (Oculto temporariamente) -->
