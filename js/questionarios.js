@@ -527,9 +527,8 @@ async function enviarRespostaAluno(e, qId) {
 
     questoes.forEach(quest => {
         const t = quest.tipo || 'multipla_escolha';
-        const pctAcerto = avaliarQuestao(quest, respMap);
         
-        // Coleta a resposta bruta no map
+        // 1. PRIMEIRO coleta todas as respostas no respMap
         if (t === 'associacao') {
              (quest.col_a || []).forEach((_, ai) => respMap[`${quest.id}_${ai}`] = form.get(`q_${quest.id}_${ai}`));
         } else if (t === 'completamento') {
@@ -540,9 +539,13 @@ async function enviarRespostaAluno(e, qId) {
              respMap[quest.id] = form.get(`q_${quest.id}`);
         }
 
+        // 2. DEPOIS avalia o acerto usando o respMap já populado
+        const pctAcerto = avaliarQuestao(quest, respMap);
+        const valorQuest = parseFloat(quest.valor || 0);
+
         // Soma nota automática
         if (!['dissertativa', 'resposta_curta', 'estudo_caso'].includes(t)) {
-            notaAuto += (quest.valor * pctAcerto);
+            notaAuto += (valorQuest * pctAcerto);
         } else {
             precisaCorrecaoManual = true;
         }
@@ -818,6 +821,13 @@ function imprimirProvaAluno(respId) {
     const questoes = JSON.parse(q.questoes_json || '[]');
     const mapResp = JSON.parse(r.respostas_json || '{}');
 
+    let notaRecalculada = 0;
+    questoes.forEach(quest => {
+        if (!['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo)) {
+            notaRecalculada += (parseFloat(quest.valor || 0) * avaliarQuestao(quest, mapResp));
+        }
+    });
+
     let html = `
         <html>
         <head>
@@ -848,7 +858,7 @@ function imprimirProvaAluno(respId) {
                     </div>
                 </div>
                 <div style="text-align:right">
-                    <div class="nota-final">Nota: ${r.nota}</div>
+                    <div class="nota-final">Nota: ${notaRecalculada.toFixed(1)}</div>
                 </div>
             </div>
 
