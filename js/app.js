@@ -158,3 +158,17 @@ window.addEventListener('hashchange', () => {
     }
     if (checkPortalRoute()) return;
 });
+
+// ---- Password Visibility Toggle ----
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        btn.textContent = '👁️';
+    }
+}
+window.togglePasswordVisibility = togglePasswordVisibility;

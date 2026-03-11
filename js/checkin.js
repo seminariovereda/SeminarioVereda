@@ -48,7 +48,10 @@ function renderPortalIdent(modo) {
     <div id="portal-step2" style="display:none;">
       <div class="form-group">
         <label id="portal-pwd-label">Senha</label>
-        <input type="password" id="portal-pwd" placeholder="••••••••">
+        <div class="password-container">
+          <input type="password" id="portal-pwd" placeholder="••••••••">
+          <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('portal-pwd', this)" title="Ver senha">👁️</button>
+        </div>
       </div>
       <button class="btn-confirm" id="btn-portal-acessar" onclick="acessarPortal('${modo}')">Acessar →</button>
       <button class="btn btn-outline w-full" style="margin-top:12px" onclick="renderPortalIdent('${modo}')">← Voltar</button>

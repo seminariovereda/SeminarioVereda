@@ -13,7 +13,7 @@
     <link rel="apple-touch-icon" href="icon.png">
     <link rel="manifest" href="manifest.json">
 
-    <link rel="stylesheet" href="css/style.css?v=10.23">
+    <link rel="stylesheet" href="css/style.css?v=10.24">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
@@ -104,7 +104,10 @@
                     </div>
                     <div class="form-group">
                         <label>Senha</label>
-                        <input type="password" id="login-pw" placeholder="••••••••" autocomplete="current-password">
+                        <div class="password-container">
+                            <input type="password" id="login-pw" placeholder="••••••••" autocomplete="current-password">
+                            <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('login-pw', this)" title="Ver senha">👁️</button>
+                        </div>
                     </div>
                     <button type="submit" id="btn-login" class="btn btn-primary w-full"
                         style="margin-top:8px">Entrar</button>
@@ -660,20 +663,20 @@
         </div>
 
         <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
-        <script src="js/config.js?v=10.23"></script>
-        <script src="js/github.js?v=10.23"></script>
-        <script src="js/csv.js?v=10.23"></script>
-        <script src="js/admin-auth.js?v=10.23"></script>
-        <script src="js/alunos.js?v=10.23"></script>
-        <script src="js/modulos.js?v=10.23"></script>
-        <script src="js/aulas.js?v=10.23"></script>
-        <script src="js/checkin.js?v=10.23"></script>
-        <script src="js/financas.js?v=10.23"></script>
-        <script src="js/notas.js?v=10.23"></script>
-        <script src="js/dashboard.js?v=10.23"></script>
-        <script src="js/anuncios.js?v=10.23"></script>
-        <script src="js/questionarios.js?v=10.23"></script>
-        <script src="js/app.js?v=10.23"></script>
+        <script src="js/config.js?v=10.24"></script>
+        <script src="js/github.js?v=10.24"></script>
+        <script src="js/csv.js?v=10.24"></script>
+        <script src="js/admin-auth.js?v=10.24"></script>
+        <script src="js/alunos.js?v=10.24"></script>
+        <script src="js/modulos.js?v=10.24"></script>
+        <script src="js/aulas.js?v=10.24"></script>
+        <script src="js/checkin.js?v=10.24"></script>
+        <script src="js/financas.js?v=10.24"></script>
+        <script src="js/notas.js?v=10.24"></script>
+        <script src="js/dashboard.js?v=10.24"></script>
+        <script src="js/anuncios.js?v=10.24"></script>
+        <script src="js/questionarios.js?v=10.24"></script>
+        <script src="js/app.js?v=10.24"></script>
 
         <script>
             // Ativa classes display corretas (as pages usam display:none no CSS)
