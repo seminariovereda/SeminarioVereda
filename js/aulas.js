@@ -258,7 +258,7 @@ async function aulaRemoverPresenca(alunoId, aulaId, data) {
 
 function aulaEnviarWpp(link, data) {
     const fData = fmtDate(data);
-    const msg = encodeURIComponent(`📚 *Seminário Veredas*\nAula de ${fData}\nRegistre sua presença agora:\n${link}`);
+    const msg = encodeURIComponent(`📚 *Seminário Vereda*\\nAula de ${fData}\\nRegistre sua presença agora:\\n${link}`);
     window.open(`https://wa.me/?text=${msg}`, '_blank');
 }
 
@@ -418,7 +418,7 @@ async function aulaImprimirPresentes(aulaId) {
             </div>
             
             <div class="header">
-                <h1>Seminário Veredas - Lista de Presença</h1>
+                <h1>Seminário Vereda - Lista de Presença</h1>
             </div>
 
             <div class="info">
@@ -456,7 +456,7 @@ async function aulaImprimirPresentes(aulaId) {
             </div>
 
             <div class="footer">
-                Documento gerado em ${new Date().toLocaleString('pt-BR')} &bull; Seminário Veredas
+                Documento gerado em ${new Date().toLocaleString('pt-BR')} &bull; Seminário Vereda
             </div>
         </body>
         </html>

@@ -30,7 +30,7 @@ function renderPortalIdent(modo) {
   const titulos = {
     checkin: '📋 Confirmar Presença',
     freq: '📊 Minha Frequência',
-    geral: '🕊️ Seminário Veredas'
+    geral: '🕊️ Seminário Vereda'
   };
   wrap.innerHTML = `
     <div style="text-align:center;margin-bottom:24px">
@@ -457,7 +457,7 @@ async function exibirTicket(aluno, ticket, hora, aula) {
       <div style="font-weight:700;font-size:1.1rem;margin-top:4px">${aluno.nome}</div>
       <div class="text-sm text-muted" style="margin:4px 0">${fmtDate(data)} &bull; ${hora}</div>
       <div class="ticket-code">${ticket}</div>
-      <div class="ticket-info">Seminário Veredas &bull; Comprovante de Presença</div>
+      <div class="ticket-info">Seminário Vereda &bull; Comprovante de Presença</div>
       <div id="ticket-qr" style="margin:16px auto;display:flex;justify-content:center"></div>
       <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap">
         <button class="btn btn-gold" onclick="compartilharTicket('${ticket}','${aluno.nome}','${data}','${hora}')">📤 Compartilhar</button>
@@ -534,12 +534,12 @@ function addMin(time, min) {
   return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 }
 function compartilharTicket(ticket, nome, data, hora) {
-  const text = `🎫 Comprovante de Presença\n📚 Seminário Veredas\n👤 ${nome}\n📅 ${fmtDate(data)} ${hora}\n🔑 ${ticket}`;
+  const text = `🎫 Comprovante de Presença\n📚 Seminário Vereda\n👤 ${nome}\n📅 ${fmtDate(data)} ${hora}\n🔑 ${ticket}`;
   if (navigator.share) navigator.share({ title: 'Comprovante', text }).catch(() => { });
   else navigator.clipboard.writeText(text).then(() => toast('Copiado!', 'success'));
 }
 function enviarEmail(email, ticket, nome, data, hora) {
-  const s = encodeURIComponent('Comprovante de Presença — Seminário Veredas');
-  const b = encodeURIComponent(`Olá ${nome},\n\nPresença confirmada!\n📅 ${fmtDate(data)} às ${hora}\n🔑 Código: ${ticket}\n\nSeminário Veredas`);
+  const s = encodeURIComponent('Comprovante de Presença — Seminário Vereda');
+  const b = encodeURIComponent(`Olá ${nome},\n\nPresença confirmada!\n📅 ${fmtDate(data)} às ${hora}\n🔑 Código: ${ticket}\n\nSeminário Vereda`);
   window.location.href = `mailto:${email}?subject=${s}&body=${b}`;
 }

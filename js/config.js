@@ -5,7 +5,7 @@
 // Repositório fixo
 const GITHUB_USER = 'andreborgesrio';
 const GITHUB_REPO = 'SeminarioVeredas';
-const CURSO_NOME = 'Seminário Veredas';
+const CURSO_NOME = 'Seminário Vereda';
 const SITE_BASE = 'https://seminario-veredas.vercel.app';
 
 const TOKEN_KEY = 'sv_token';

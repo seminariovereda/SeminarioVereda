@@ -224,7 +224,7 @@ function imprimirAlunos() {
     win.document.write(`
         <html>
         <head>
-            <title>Lista de Alunos - Seminário Veredas</title>
+            <title>Lista de Alunos - Seminário Vereda</title>
             <style>
                 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; color: #333; }
                 h1 { text-align: center; color: #1a1040; margin-bottom: 5px; }
@@ -249,7 +249,7 @@ function imprimirAlunos() {
             <div class="no-print" style="text-align:right">
                 <button class="btn-print" onclick="window.print()">🖨️ Imprimir Agora</button>
             </div>
-            <h1>Seminário Veredas</h1>
+            <h1>Seminário Vereda</h1>
             <p class="meta">Lista Geral de Alunos &bull; ${new Date().toLocaleDateString('pt-BR')} &bull; ${list.length} Alunos</p>
             <table>
                 <thead>

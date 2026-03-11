@@ -180,7 +180,7 @@ async function notasImprimirRelatorio() {
             </style>
         </head>
         <body>
-            <h2>Seminário Veredas - Relatório de Notas</h2>
+            <h2>Seminário Vereda - Relatório de Notas</h2>
             <p><b>Módulo:</b> ${modulo.nome} | <b>Professor:</b> ${modulo.professor}</p>
             <table>
                 <thead>

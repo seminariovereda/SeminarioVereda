@@ -1,4 +1,4 @@
-# 🕊️ Seminário Veredas — Sistema de Lista de Presença
+# 🕊️ Seminário Vereda — Sistema de Lista de Presença
 
 Sistema completo de gestão de presença hospedado no GitHub Pages, com dados em CSV.
 

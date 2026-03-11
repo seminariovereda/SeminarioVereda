@@ -1,5 +1,5 @@
 // ============================================================
-// financas.js — Módulo Financeiro do Seminário Veredas
+// financas.js — Módulo Financeiro do Seminário Vereda
 // Cada pagamento = uma linha em pagamentos.csv
 // Colunas: id, aluno_id, mes_ref (YYYY-MM), valor, data_pagamento, confirmado_por
 // Mensalidade padrão: R$ 80,00

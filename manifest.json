@@ -1,7 +1,7 @@
 {
-  "name": "Seminário Veredas",
-  "short_name": "Veredas",
-  "description": "Sistema de presença do Seminário Veredas",
+  "name": "Seminário Vereda",
+  "short_name": "Vereda",
+  "description": "Sistema de presença do Seminário Vereda",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
