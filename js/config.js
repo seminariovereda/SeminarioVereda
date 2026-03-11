@@ -6,7 +6,8 @@
 const GITHUB_USER = 'andreborgesrio';
 const GITHUB_REPO = 'SeminarioVeredas';
 const CURSO_NOME = 'Seminário Vereda';
-const SITE_BASE = 'https://andreborgesrio.github.io/SeminarioVeredas';
+// Define SITE_BASE dinamicamente para funcionar tanto no Vercel quanto no GitHub Pages
+const SITE_BASE = window.location.origin + window.location.pathname.replace(/\/+$/, '');
 
 const TOKEN_KEY = 'sv_token';
 const ADMIN_KEY = 'sv_admin_session';
