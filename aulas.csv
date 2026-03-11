@@ -1,6 +1,6 @@
 id,data,hora_inicio,hora_fim,modulo_id,codigo_dia,link_checkin
 a7f3k1,2026-03-03,19:30,21:00,mod_inaugural,hash01,
-mmcglieo0qf2,2026-03-10,19:30,21:00,mmcgl12gx6jw,R5BP6R,https://seminario-veredas.vercel.app/index.html#checkin?aula=mmcglieo0qf2&codigo=R5BP6R
-mme1m44mgf7y,2026-03-17,19:30,21:00,mmcgl12gx6jw,42BM2R,https://seminario-veredas.vercel.app/index.html#checkin?aula=mme1m44mgf7y&codigo=42BM2R
-mme1mdkelrgi,2026-03-24,19:30,21:00,mmcgl12gx6jw,3ESWCX,https://seminario-veredas.vercel.app/index.html#checkin?aula=mme1mdkelrgi&codigo=3ESWCX
-mme1mpel1jyj,2026-03-31,19:30,21:00,mmcgl12gx6jw,TWCD52,https://seminario-veredas.vercel.app/index.html#checkin?aula=mme1mpel1jyj&codigo=TWCD52
+mmcglieo0qf2,2026-03-10,19:30,21:00,mmcgl12gx6jw,R5BP6R,https://andreborgesrio.github.io/SeminarioVeredas/index.html#checkin?aula=mmcglieo0qf2&codigo=R5BP6R
+mme1m44mgf7y,2026-03-17,19:30,21:00,mmcgl12gx6jw,42BM2R,https://andreborgesrio.github.io/SeminarioVeredas/index.html#checkin?aula=mme1m44mgf7y&codigo=42BM2R
+mme1mdkelrgi,2026-03-24,19:30,21:00,mmcgl12gx6jw,3ESWCX,https://andreborgesrio.github.io/SeminarioVeredas/index.html#checkin?aula=mme1mdkelrgi&codigo=3ESWCX
+mme1mpel1jyj,2026-03-31,19:30,21:00,mmcgl12gx6jw,TWCD52,https://andreborgesrio.github.io/SeminarioVeredas/index.html#checkin?aula=mme1mpel1jyj&codigo=TWCD52
