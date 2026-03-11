@@ -123,6 +123,7 @@ function renderAlunos(filter = '') {
                     <div style="display:flex;gap:6px;justify-content:center">
                         <button class="btn btn-outline btn-sm" onclick="alunoEditar('${a.id}')" title="Editar">✏️</button>
                         <button class="btn btn-outline btn-sm" onclick="navigate('dash-aluno','${a.id}')" title="Frequência">📊</button>
+                        <button class="btn btn-danger btn-sm" onclick="alunoExcluir('${a.id}')" title="Excluir">🗑️</button>
                     </div>
                 </td>
             </tr>`;

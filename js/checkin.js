@@ -326,11 +326,13 @@ window.tentarCheckinProximaAula = function (aulaId, data, horaInicio, horaFim, c
 
   const [hI, mI] = horaInicio.split(':').map(Number);
   const [hF, mF] = horaFim.split(':').map(Number);
-  const minInicio = hI * 60 + mI;
-  const minFim = hF * 60 + mF;
+  const minInicio = hI * 60 + mI - 30; // 30min antes
+  const minFim = hF * 60 + mF + 30;    // 30min depois
 
   if (horaMin < minInicio || horaMin > minFim) {
-    toast(`O portal de presença só abre durante o horário da aula (${horaInicio} às ${horaFim}).`, 'warn');
+    const displayInicio = subMin(horaInicio, 30);
+    const displayFim = addMin(horaFim, 30);
+    toast(`O portal de presença só abre 30min antes/depois da aula (${displayInicio} às ${displayFim}).`, 'warn');
     return;
   }
 
@@ -373,11 +375,13 @@ async function processarCheckin(aluno) {
     const [hI, mI] = strInicio.split(':').map(Number);
     const [hF, mF] = strFim.split(':').map(Number);
 
-    const minInicio = hI * 60 + mI;
-    const minFim = hF * 60 + mF;
+    const minInicio = hI * 60 + mI - 30; // 30min antes
+    const minFim = hF * 60 + mF + 30;    // 30min depois
 
     if (aula.data !== agora.toISOString().slice(0, 10) || horaMin < minInicio || horaMin > minFim) {
-      showPortalError(`Confirmação disponível apenas das ${strInicio} às ${strFim} do dia ${fmtDate(aula.data)}.`);
+      const displayInicio = subMin(strInicio, 30);
+      const displayFim = addMin(strFim, 30);
+      showPortalError(`Confirmação disponível apenas (30min antes/depois) das ${displayInicio} às ${displayFim} do dia ${fmtDate(aula.data)}.`);
       return;
     }
 
