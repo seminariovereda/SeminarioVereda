@@ -115,9 +115,13 @@ async function moduloSalvarForm(e) {
         };
         if (_modulosEditId) {
             const idx = _modulos.findIndex(m => m.id === _modulosEditId);
-            if (idx >= 0) _modulos[idx] = { ..._modulos[idx], ...dados };
+            if (idx >= 0) {
+                var item = _modulos[idx];
+                for (var key in dados) { item[key] = dados[key]; }
+            }
         } else {
-            _modulos.push({ id: genId(), ...dados });
+            var novo = Object.assign({ id: genId() }, dados);
+            _modulos.push(novo);
         }
         await salvarModulos();
         toast('Módulo salvo! 🎉', 'success');

@@ -62,7 +62,8 @@ function renderPortalIdent(modo) {
 let _alunoTemp = null; // para guardar o aluno entre passos
 
 async function verificarAluno(modo) {
-  const ident = (document.getElementById('portal-ident')?.value || '').trim().toLowerCase();
+  var elIdent = document.getElementById('portal-ident');
+  var ident = ((elIdent ? elIdent.value : '') || '').trim().toLowerCase();
   if (!ident) { toast('Informe seu e-mail ou telefone.', 'warn'); return; }
 
   const btn = document.querySelector('#portal-step1 .btn-confirm');
@@ -167,11 +168,11 @@ async function renderFrequenciaAluno(aluno) {
   const [aulasTxt, presTxt, modTxt, notasTxt, anunciosTxt, quantTxt, respTxt] = await Promise.all([
     ghRawGet('aulas.csv').catch(() => ''),
     ghRawGet('presencas.csv').catch(() => ''),
-    ghRawGet('modulos.csv').catch(() => ''),
-    ghRawGet('notas.csv').catch(() => ''),
-    ghRawGet('anuncios.csv').catch(() => ''),
-    ghRawGet('questionarios.csv').catch(() => ''),
-    ghRawGet('respostas.csv').catch(() => '')
+    ghRawGet('modulos.csv').catch(function() { return ''; }),
+    ghRawGet('notas.csv').catch(function() { return ''; }),
+    ghRawGet('anuncios.csv').catch(function() { return ''; }),
+    ghRawGet('questionarios.csv').catch(function() { return ''; }),
+    ghRawGet('respostas.csv').catch(function() { return ''; })
   ]);
   const aulas = parseCsv(aulasTxt);
   const presencas = parseCsv(presTxt);
@@ -449,7 +450,7 @@ async function confirmarPresencaFinal(aulaId, data, codigo, moduloId) {
 }
 
 async function exibirTicket(aluno, ticket, hora, aula) {
-  const data = aula?.data || new Date().toISOString().slice(0, 10);
+  var data = (aula && aula.data) ? aula.data : new Date().toISOString().slice(0, 10);
   document.getElementById('portal-content').innerHTML = `
     <div style="text-align:center;margin-bottom:16px">
       <div style="font-size:2rem">✅</div>

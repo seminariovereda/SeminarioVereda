@@ -56,7 +56,7 @@ function renderAulas() {
 
     const hoje = new Date().toISOString().slice(0, 10);
     // Ordenação global decrescente (mais recentes primeiro)
-    const sorted = [..._aulas].sort((a, b) => b.data.localeCompare(a.data));
+    var sorted = _aulas.slice().sort(function(a, b) { return b.data.localeCompare(a.data); });
 
     if (sorted.length === 0) {
         el.innerHTML = `<div class="text-center text-muted" style="padding:40px">
@@ -169,7 +169,10 @@ function aulaVerPresentes(aulaId) {
         <div style="display:flex;justify-content:space-between;align-items:center;width:100%;padding-right:30px">
             <div>
                 <span style="display:block;font-size:1.1rem;font-weight:800">Chamada: ${fmtDate(a.data)}</span>
-                <span style="font-size:0.85rem;color:var(--text2)">${_modulos.find(m => m.id === a.modulo_id)?.nome || 'Sem módulo'}</span>
+                <span style="font-size:0.85rem;color:var(--text2)">${(function() { 
+                    var m = _modulos.find(function(m) { return m.id === a.modulo_id; });
+                    return m ? m.nome : 'Sem módulo';
+                })()}</span>
             </div>
             <div style="display:flex;gap:10px;">
                 <button class="btn btn-primary btn-sm" onclick="aulaNotificarPresentes('${aulaId}')" title="Enviar comprovante aos presentes">📧 Notificar</button>
@@ -351,8 +354,14 @@ async function aulaSalvarForm(e) {
         if (_aulasEditId) {
             const idx = _aulas.findIndex(a => a.id === _aulasEditId);
             if (idx >= 0) {
-                _aulas[idx] = { ..._aulas[idx], data: f.data.value, hora_inicio: f.hora_inicio.value, hora_fim: f.hora_fim.value, modulo_id };
-                _aulas[idx].link_checkin = getLinkCheckin(_aulas[idx].id, _aulas[idx].codigo_dia);
+            if (idx >= 0) {
+                var item = _aulas[idx];
+                item.data = f.data.value;
+                item.hora_inicio = f.hora_inicio.value;
+                item.hora_fim = f.hora_fim.value;
+                item.modulo_id = modulo_id;
+                item.link_checkin = getLinkCheckin(item.id, item.codigo_dia);
+            }
             }
         } else {
             const id = genId();
@@ -378,7 +387,7 @@ async function aulaImprimirPresentes(aulaId) {
         .map(p => p.aluno_id)
     );
 
-    const alunosOrdenados = [..._alunos].sort((x, y) => x.nome.localeCompare(y.nome));
+    var alunosOrdenados = _alunos.slice().sort(function(x, y) { return x.nome.localeCompare(y.nome); });
     const presentes = alunosOrdenados.filter(al => presIds.has(al.id));
     const ausentes = alunosOrdenados.filter(al => !presIds.has(al.id));
 

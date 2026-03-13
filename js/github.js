@@ -53,17 +53,19 @@ function ghClearCache(path) { }
 async function ghWriteFile(path, content, message, maxRetries = 2) {
     for (let i = 0; i < maxRetries; i++) {
         const { sha } = await ghReadFile(path);
-        const body = {
+        var body = {
             message: message + ' [skip ci]',
-            content: btoa(unescape(encodeURIComponent(content))),
-            ...(sha ? { sha } : {})
+            content: btoa(unescape(encodeURIComponent(content)))
         };
+        if (sha) body.sha = sha;
 
         // Usa ?_req=put para evitar que proxies transparentes retornem o cache do GET (CSV) para a requisição PUT
         const urlReq = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${path}?_req=put&t=${Date.now()}`;
+        var reqHeaders = getHeaders('json');
+        reqHeaders['Content-Type'] = 'application/json';
         const res = await fetch(urlReq, {
             method: 'PUT',
-            headers: { ...getHeaders('json'), 'Content-Type': 'application/json' },
+            headers: reqHeaders,
             body: JSON.stringify(body)
         });
 

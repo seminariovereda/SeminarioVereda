@@ -106,6 +106,7 @@ async function doLogin(e) {
             toast(`Bem-vindo, ${admin.nome}! 🎉`, 'success');
             navigate('alunos');
         } else {
+            console.log("Login falhou. Telefone:", tel, "Admins carregados:", (window._admins ? window._admins.length : 'erro/indefinido'));
             toast('Telefone ou senha incorretos.', 'error');
         }
     } catch (err) {

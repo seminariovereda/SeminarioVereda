@@ -182,28 +182,28 @@ async function alunoSalvarForm(e) {
             const idx = _alunos.findIndex(a => a.id === _alunosEditId);
             if (idx >= 0) {
                 const novaSenha = f.senha && f.senha.value.trim();
-                _alunos[idx] = {
-                    ..._alunos[idx],
-                    nome,
-                    telefone: f.telefone.value.trim(),
-                    email: f.email.value.trim(),
-                    genero: f.genero.value,
-                    bairro: f.bairro.value.trim(),
-                    foto_url: f.foto_url.value.trim(),
-                    ...(novaSenha ? { senha: novaSenha } : {})
-                };
+                var aluno = _alunos[idx];
+                aluno.nome = nome;
+                aluno.telefone = f.telefone.value.trim();
+                aluno.email = f.email.value.trim();
+                aluno.genero = f.genero.value;
+                aluno.bairro = f.bairro.value.trim();
+                aluno.foto_url = f.foto_url.value.trim();
+                if (novaSenha) aluno.senha = novaSenha;
             }
         } else {
-            _alunos.push({
-                id: genId(), nome,
+            var novoAluno = {
+                id: genId(), nome: nome,
                 telefone: f.telefone.value.trim(),
                 email: f.email.value.trim(),
                 genero: f.genero.value,
                 bairro: f.bairro.value.trim(),
                 foto_url: f.foto_url.value.trim(),
-                data_cadastro: new Date().toISOString().slice(0, 10),
-                ...(f.senha && f.senha.value.trim() ? { senha: f.senha.value.trim() } : {})
-            });
+                data_cadastro: new Date().toISOString().slice(0, 10)
+            };
+            var s = f.senha ? f.senha.value.trim() : '';
+            if (s) novoAluno.senha = s;
+            _alunos.push(novoAluno);
         }
         await salvarAlunos();
         toast('Aluno salvo com sucesso! 🎉', 'success');

@@ -54,17 +54,24 @@ function parseCsv(text) {
 
 
 function csvEscape(val) {
-    const s = String(val ?? '');
+    var s = String((val !== null && val !== undefined) ? val : '');
     return s.includes(',') || s.includes('"') || s.includes('\n')
         ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 function toCsvLine(headers, obj) {
-    return headers.map(h => csvEscape(obj[h] ?? '')).join(',');
+    return headers.map(function(h) { 
+        var val = obj[h];
+        return csvEscape((val !== null && val !== undefined) ? val : ''); 
+    }).join(',');
 }
 
 function serializeCsv(headers, rows) {
-    return [headers.join(','), ...rows.map(r => toCsvLine(headers, r))].join('\n') + '\n';
+    var lines = [headers.join(',')];
+    for (var i = 0; i < rows.length; i++) {
+        lines.push(toCsvLine(headers, rows[i]));
+    }
+    return lines.join('\n') + '\n';
 }
 
 // Gera id único

@@ -56,7 +56,7 @@ async function notasCarregarModulo() {
         </div>
     `;
 
-    const alunosOrdenados = [..._alunos].sort((a, b) => a.nome.localeCompare(b.nome));
+    var alunosOrdenados = _alunos.slice().sort(function(a, b) { return a.nome.localeCompare(b.nome); });
 
     tbody.innerHTML = alunosOrdenados.map(aluno => {
         const nota = _notas.find(n => n.aluno_id === aluno.id && n.modulo_id === moduloId) || { av1: '', av2: '', av3: '' };
@@ -162,7 +162,7 @@ async function notasImprimirRelatorio() {
     if (!moduloId) return toast('Selecione um módulo', 'warn');
 
     const modulo = _modulos.find(m => m.id === moduloId);
-    const alunosOrdenados = [..._alunos].sort((a, b) => a.nome.localeCompare(b.nome));
+    var alunosOrdenados = _alunos.slice().sort(function(a, b) { return a.nome.localeCompare(b.nome); });
 
     const win = window.open('', '_blank');
     win.document.write(`

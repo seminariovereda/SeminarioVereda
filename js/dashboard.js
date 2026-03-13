@@ -34,7 +34,10 @@ async function renderDashTurma() {
   // Frequência por aluno (ranking)
   const freqAluno = _alunos.map(a => {
     const pres = _presencas.filter(p => p.aluno_id === a.id).length;
-    return { ...a, pres, pct: totalAulas > 0 ? ((pres / totalAulas) * 100).toFixed(1) : 0 };
+    var obj = Object.assign({}, a);
+    obj.pres = pres;
+    obj.pct = totalAulas > 0 ? ((pres / totalAulas) * 100).toFixed(1) : 0;
+    return obj;
   }).sort((a, b) => b.pres - a.pres);
 
   // Presenças por mês

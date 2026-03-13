@@ -133,3 +133,5 @@ async function salvarAdmin(e) {
         btn.disabled = false;
     }
 }
+// Globalizar
+window._admins = _admins;
