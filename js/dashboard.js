@@ -248,9 +248,10 @@ async function renderDashAluno(alunoId) {
 
 // ---- Lógica de Lançamento Manual (Admin) ----
 
-async function manusearPresencaManual(alunoId, aulaId, dataAula, jaPresente) {
-  const lbl = jaPresente ? 'REMOVER' : 'LANÇAR';
-  if (!confirm(`Deseja ${lbl} presença manual para este aluno nesta aula?`)) return;
+async function manusearPresencaManual(alunoId, aulaId, dataAula, jaPresente, skipConfirm = false) {
+  if (jaPresente && !skipConfirm) {
+    if (!confirm(`Deseja REMOVER a presença manual deste aluno nesta aula?`)) return;
+  }
 
   try {
     toast('⏳ Processando...', 'info');

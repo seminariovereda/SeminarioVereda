@@ -171,7 +171,10 @@ function aulaVerPresentes(aulaId) {
                 <span style="display:block;font-size:1.1rem;font-weight:800">Chamada: ${fmtDate(a.data)}</span>
                 <span style="font-size:0.85rem;color:var(--text2)">${_modulos.find(m => m.id === a.modulo_id)?.nome || 'Sem módulo'}</span>
             </div>
-            <button class="btn btn-outline btn-sm" onclick="aulaImprimirPresentes('${aulaId}')" style="margin-right:10px">🖨️ Imprimir</button>
+            <div style="display:flex;gap:10px;">
+                <button class="btn btn-primary btn-sm" onclick="aulaNotificarPresentes('${aulaId}')" title="Enviar comprovante aos presentes">📧 Notificar</button>
+                <button class="btn btn-outline btn-sm" onclick="aulaImprimirPresentes('${aulaId}')" style="margin-right:10px">🖨️ Imprimir</button>
+            </div>
         </div>
     `;
 
@@ -251,7 +254,7 @@ async function aulaLancarPresencaManual(alunoId, aulaId, data) {
 async function aulaRemoverPresenca(alunoId, aulaId, data) {
     if (typeof manusearPresencaManual === 'function') {
         if (!confirm('Remover esta presença?')) return;
-        await manusearPresencaManual(alunoId, aulaId, data, true);
+        await manusearPresencaManual(alunoId, aulaId, data, true, true);
         aulaVerPresentes(aulaId);
     }
 }
@@ -462,4 +465,38 @@ async function aulaImprimirPresentes(aulaId) {
         </html>
     `);
     win.document.close();
+}
+
+function aulaNotificarPresentes(aulaId) {
+    const a = _aulas.find(x => x.id === aulaId);
+    if (!a) return;
+    
+    // Filtra presenças desta data (e módulo se houver)
+    const pres = _presencas.filter(p => {
+        if (a.modulo_id && p.modulo_id) return p.data_aula === a.data && p.modulo_id === a.modulo_id;
+        return p.data_aula === a.data;
+    });
+
+    const jaPresentesIds = new Set(pres.map(p => p.aluno_id));
+    const alunosPresentes = _alunos.filter(al => jaPresentesIds.has(al.id) && al.email && al.email.trim() !== '');
+
+    if (alunosPresentes.length === 0) {
+        toast('Nenhum aluno presente neste dia possui e-mail cadastrado.', 'warn');
+        return;
+    }
+
+    const emails = alunosPresentes.map(al => al.email.trim()).join(',');
+    const mod = _modulos.find(m => m.id === a.modulo_id);
+    const modNome = mod ? mod.nome : 'Sem disciplina';
+    const assunto = encodeURIComponent(`Confirmação de Presença - Seminário Vereda`);
+    const corpo = encodeURIComponent(`Olá,
+
+Sua presença na aula do dia ${fmtDate(a.data)} (${modNome}) foi registrada com sucesso!
+
+Agradecemos sua participação e dedicação.
+
+Seminário Vereda`);
+    
+    window.location.href = `mailto:?bcc=${emails}&subject=${assunto}&body=${corpo}`;
+    toast('Abrindo cliente de e-mail...', 'success');
 }

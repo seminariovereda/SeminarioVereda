@@ -13,23 +13,25 @@ const TOKEN_KEY = 'sv_token';
 const ADMIN_KEY = 'sv_admin_session';
 const CURSO_IN_KEY = 'sv_curso_inicio';
 
-const HARDCODED_TOKEN = '[REDACTED]';
+
 const HARDCODED_INICIO = '2026-03-03';
 
 function getToken() {
-    return HARDCODED_TOKEN;
+    return localStorage.getItem(TOKEN_KEY) || '';
 }
 function saveToken(t) {
-    // Não precisa salvar mais
+    if (t) localStorage.setItem(TOKEN_KEY, t);
+    else localStorage.removeItem(TOKEN_KEY);
 }
 function getCursoInicio() {
-    return HARDCODED_INICIO;
+    return localStorage.getItem(CURSO_IN_KEY) || HARDCODED_INICIO;
 }
 function saveCursoInicio(d) {
-    // Não precisa salvar mais
+    if (d) localStorage.setItem(CURSO_IN_KEY, d);
+    else localStorage.removeItem(CURSO_IN_KEY);
 }
 function isConfigured() {
-    return true; // Sempre configurado agora
+    return !!localStorage.getItem(TOKEN_KEY);
 }
 
 function getRawBase() {
