@@ -440,12 +440,12 @@ async function aulaImprimirAssinaturas(aulaId) {
                     </tr>
                 </thead>
                 <tbody>
-                    ${alunosOrdenados.map(al => \`
+                    ${alunosOrdenados.map(al => `
                         <tr>
-                            <td class="nome">\${al.nome}</td>
+                            <td class="nome">${al.nome}</td>
                             <td class="assinatura"></td>
                         </tr>
-                    \`).join('')}
+                    `).join('')}
                 </tbody>
             </table>
         </body>
