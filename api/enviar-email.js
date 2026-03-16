@@ -11,29 +11,52 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: 'Campos obrigatórios: para, assunto, mensagemhtml.' });
         }
 
-        // A chave fornecida pelo usuário. Em produção real o ideal é colocar em Environment Variables do Vercel
         const API_KEY = process.env.RESEND_API_KEY || 're_Y5R9Zp3e_7oJecdz87j7waqHKrftYnUR5';
+        
+        // Garante que é array
+        let listaEmails = Array.isArray(para) ? para : [para];
 
-        const response = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${API_KEY}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                from: 'Seminário Vereda <onboarding@resend.dev>', // Email do remetente (apenas onboarding suporta sandbox, altere se tiver verificado seu domínio)
-                to: para, // Pode ser uma string com 1 email, ou uma array ['email1', 'email2']
-                subject: assunto,
-                html: mensagemhtml,
-            })
-        });
+        // Se a conta já tiver domínio verificado, é preciso alterar o e-mail de envio abaixo de onboarding@resend.dev para admin@seudominio.com.br
+        const emailRemetente = 'Seminário Vereda <seminariovereda@gmail.com>'; 
 
-        const data = await response.json();
+        // O Resend permite até 50 destinatários por request via BCC. Vamos dividir em lotes de 40.
+        const chunk = 40;
+        let sucessos = 0;
+        let erros = [];
 
-        if (response.ok) {
-            return res.status(200).json({ success: true, data });
+        for (let i = 0; i < listaEmails.length; i += chunk) {
+            const loteCco = listaEmails.slice(i, i + chunk);
+            
+            const response = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${API_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    from: emailRemetente,
+                    to: emailRemetente, // Envia para o próprio remetente (não mostra pros alunos)
+                    bcc: loteCco,       // Os alunos vão todos em cópia oculta (privacidade)
+                    subject: assunto,
+                    html: mensagemhtml,
+                })
+            });
+
+            const data = await response.json();
+            
+            if (response.ok) {
+                sucessos += loteCco.length;
+            } else {
+                erros.push(data);
+            }
+        }
+
+        if (erros.length === 0) {
+            return res.status(200).json({ success: true, message: `Enviado para ${sucessos} alunos.` });
+        } else if (sucessos > 0) {
+            return res.status(207).json({ success: true, message: `Enviado parcial (${sucessos}), com falhas.`, erros });
         } else {
-            return res.status(response.status).json({ success: false, error: data });
+            return res.status(400).json({ success: false, error: erros[0] });
         }
 
     } catch (error) {
