@@ -440,12 +440,22 @@ async function aulaImprimirAssinaturas(aulaId) {
                     </tr>
                 </thead>
                 <tbody>
-                    ${alunosOrdenados.map(al => `
+                    ${alunosOrdenados.map(al => {
+                        const avatarHtml = al.foto_url
+                            ? `<img src="${al.foto_url}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; margin-right: 12px; border: 1px solid #ccc;">`
+                            : `<div style="width: 32px; height: 32px; border-radius: 50%; background: #eee; margin-right: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; border: 1px solid #ccc; color: #555;">${(al.nome || '?').charAt(0).toUpperCase()}</div>`;
+                        return `
                         <tr>
-                            <td class="nome">${al.nome}</td>
+                            <td class="nome">
+                                <div style="display: flex; align-items: center;">
+                                    ${avatarHtml}
+                                    <span>${al.nome}</span>
+                                </div>
+                            </td>
                             <td class="assinatura"></td>
                         </tr>
-                    `).join('')}
+                        `;
+                    }).join('')}
                 </tbody>
             </table>
         </body>
