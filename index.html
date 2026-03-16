@@ -13,8 +13,7 @@
     <link rel="shortcut icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
     <link rel="manifest" href="manifest.json">
-
-    <link rel="stylesheet" href="css/style.css?v=10.28">
+    <link rel="stylesheet" href="css/style.css?v=10.30">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
@@ -27,7 +26,7 @@
             <div class="nav-brand" style="display:flex;align-items:center;gap:12px;">
                 <img src="icon.png" alt="Seminário Vereda"
                     style="width:36px;height:36px;border-radius:8px;object-fit:cover;">
-                Seminário Vereda v.10.13
+                Seminário Vereda v.10.14
             </div>
             <div class="nav-links">
                 <button class="nav-btn" data-page="alunos" onclick="navigate('alunos')">👥 Alunos</button>
@@ -151,6 +150,7 @@
                             <button id="btn-view-list" class="btn btn-sm btn-outline" style="border:none"
                                 onclick="setAlunosViewMode('list')" title="Visualização em Lista">📜 Lista</button>
                         </div>
+                        <button class="btn btn-outline" onclick="abrirModalEmailMassa()" title="Enviar E-mail para Todos">📧 E-mail</button>
                         <button class="btn btn-outline" onclick="imprimirAlunos()">🖨️ Imprimir</button>
                         <button class="btn btn-primary" onclick="alunoNovoForm()">+ Novo Aluno</button>
                     </div>
@@ -594,6 +594,43 @@
             </div>
         </div>
 
+        <!-- ==================== MODAL: ENVIAR EMAIL EM MASSA ==================== -->
+        <div id="modal-email-massa" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+            <div class="modal modal-xl">
+                <button class="modal-close" onclick="document.getElementById('modal-email-massa').classList.remove('open')">✕</button>
+                <div class="modal-title">📧 Disparo de E-mail (Em Massa)</div>
+                <p class="text-sm text-muted mb-4">Envie um e-mail para todos os alunos cadastrados que possuem um e-mail válido.</p>
+
+                <form id="form-email-massa" onsubmit="enviarEmailMassaForm(event)">
+                    <div class="form-group">
+                        <label>Assunto do E-mail *</label>
+                        <input name="assunto" required placeholder="Ex: Informações sobre a próxima aula">
+                    </div>
+
+                    <label class="text-sm font-bold">Mensagem (Editor Rico)</label>
+                    <div class="rich-editor-toolbar" style="background:var(--border); padding:8px; border-radius:var(--radius-sm) var(--radius-sm) 0 0; margin-top:5px; display:flex; gap:8px">
+                        <button type="button" class="btn-sm btn-outline" onclick="execCmdEmail('bold')">B</button>
+                        <button type="button" class="btn-sm btn-outline" onclick="execCmdEmail('italic')">I</button>
+                        <button type="button" class="btn-sm btn-outline" onclick="execCmdEmail('underline')">U</button>
+                        <select onchange="execCmdEmail('formatBlock', this.value); this.selectedIndex=0" style="background:transparent; color:white; border:1px solid var(--border)">
+                            <option value="">Fonte</option>
+                            <option value="H1">Título 1</option>
+                            <option value="H2">Título 2</option>
+                            <option value="P">Parágrafo</option>
+                        </select>
+                    </div>
+                    <div id="email-editor-html" contenteditable="true" style="min-height: 200px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-top:none; padding:15px; border-radius:0 0 var(--radius-sm) var(--radius-sm); margin-bottom:20px">
+                    </div>
+
+                    <div style="background:var(--card); padding:12px; border-radius:var(--radius); border:1px solid var(--border); font-size:0.9rem; margin-bottom: 20px;">
+                        <strong>Destinatários identificados: </strong> <span id="email-massa-count">0</span> alunos.
+                    </div>
+
+                    <button type="submit" id="btn-submit-email-massa" class="btn btn-primary w-full" style="padding:12px">🚀 Enviar E-mails Agora</button>
+                </form>
+            </div>
+        </div>
+
     </div><!-- #app -->
 
     <!-- ==================== PAGINA FINANÇAS ==================== -->
@@ -665,20 +702,20 @@
         </div>
 
         <!-- Scripts (ordem de dependência) - Com cache buster para garantir atualização -->
-        <script src="js/config.js?v=10.29"></script>
-        <script src="js/github.js?v=10.29"></script>
-        <script src="js/csv.js?v=10.29"></script>
-        <script src="js/admin-auth.js?v=10.29"></script>
-        <script src="js/alunos.js?v=10.29"></script>
-        <script src="js/modulos.js?v=10.29"></script>
-        <script src="js/aulas.js?v=10.29"></script>
-        <script src="js/checkin.js?v=10.29"></script>
-        <script src="js/financas.js?v=10.29"></script>
-        <script src="js/notas.js?v=10.29"></script>
-        <script src="js/dashboard.js?v=10.29"></script>
-        <script src="js/anuncios.js?v=10.29"></script>
-        <script src="js/questionarios.js?v=10.29"></script>
-        <script src="js/app.js?v=10.29"></script>
+        <script src="js/config.js?v=10.30"></script>
+        <script src="js/github.js?v=10.30"></script>
+        <script src="js/csv.js?v=10.30"></script>
+        <script src="js/admin-auth.js?v=10.30"></script>
+        <script src="js/alunos.js?v=10.30"></script>
+        <script src="js/modulos.js?v=10.30"></script>
+        <script src="js/aulas.js?v=10.30"></script>
+        <script src="js/checkin.js?v=10.30"></script>
+        <script src="js/financas.js?v=10.30"></script>
+        <script src="js/notas.js?v=10.30"></script>
+        <script src="js/dashboard.js?v=10.30"></script>
+        <script src="js/anuncios.js?v=10.30"></script>
+        <script src="js/questionarios.js?v=10.30"></script>
+        <script src="js/app.js?v=10.30"></script>
 
         <script>
             // Ativa classes display corretas (as pages usam display:none no CSS)

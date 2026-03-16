@@ -112,10 +112,11 @@ function renderAulas() {
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos">📝</button>
-                  <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')">👥</button>
-                  <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')">🟢</button>
-                  <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
-                  <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')" title="Ver Presentes">👥</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaImprimirAssinaturas('${a.id}')" title="Imprimir Lista para Assinatura">✍️</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar no WhatsApp">🟢</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')" title="Editar">✏️</button>
+                  <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')" title="Excluir">🗑️</button>
                 </div>
             </div>`;
         } else {
@@ -137,10 +138,11 @@ function renderAulas() {
               </div>
               <div class="flex gap-2">
                   <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos">📝</button>
-                  <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')">👥</button>
-                  <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')">🟢</button>
-                  <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')">✏️</button>
-                  <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')">🗑️</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')" title="Ver Presentes">👥</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaImprimirAssinaturas('${a.id}')" title="Imprimir Lista para Assinatura">✍️</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar no WhatsApp">🟢</button>
+                  <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')" title="Editar">✏️</button>
+                  <button class="btn btn-danger btn-sm" onclick="aulaExcluir('${a.id}')" title="Excluir">🗑️</button>
               </div>
             </div>`;
         }
@@ -176,7 +178,8 @@ function aulaVerPresentes(aulaId) {
             </div>
             <div style="display:flex;gap:10px;">
                 <button class="btn btn-primary btn-sm" onclick="aulaNotificarPresentes('${aulaId}')" title="Enviar comprovante aos presentes">📧 Notificar</button>
-                <button class="btn btn-outline btn-sm" onclick="aulaImprimirPresentes('${aulaId}')" style="margin-right:10px">🖨️ Imprimir</button>
+                <button class="btn btn-outline btn-sm" onclick="aulaImprimirAssinaturas('${aulaId}')" title="Imprimir lista para assinaturas">✍️ Assinaturas</button>
+                <button class="btn btn-outline btn-sm" onclick="aulaImprimirPresentes('${aulaId}')" style="margin-right:10px">🖨️ Relatório</button>
             </div>
         </div>
     `;
@@ -376,6 +379,81 @@ async function aulaSalvarForm(e) {
         toast('Erro: ' + err.message, 'error');
     } finally { btn.disabled = false; }
 }
+async function aulaImprimirAssinaturas(aulaId) {
+    const a = _aulas.find(x => x.id === aulaId);
+    if (!a) return;
+    const mod = _modulos.find(m => m.id === a.modulo_id) || { nome: 'Sem módulo', professor: '-' };
+
+    var alunosOrdenados = _alunos.slice().sort(function(x, y) { return x.nome.localeCompare(y.nome); });
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+        <html>
+        <head>
+            <title>Lista de Assinaturas - ${fmtDate(a.data)} - ${mod.nome}</title>
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #333; line-height: 1.2; font-size: 14px; }
+                .header { text-align: center; border-bottom: 2px solid #1a1040; padding-bottom: 10px; margin-bottom: 20px; }
+                h1 { margin: 0; color: #1a1040; font-size: 24px; text-transform: uppercase; }
+                p { margin: 5px 0; font-size: 16px; color: #555; }
+                .info-box { border: 1px solid #ccc; padding: 15px; border-radius: 8px; margin-bottom: 20px; background: #fafafa; display: flex; justify-content: space-between; flex-wrap: wrap; }
+                .info-item { flex: 1; min-width: 200px; margin-bottom: 5px; }
+                .label { font-weight: bold; color: #555; }
+                
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; page-break-inside: auto; }
+                tr { page-break-inside: avoid; page-break-after: auto; }
+                th, td { border: 1px solid #000; padding: 10px 8px; text-align: left; }
+                th { background: #e0e0e0; font-weight: bold; font-size: 14px; text-align: center; }
+                td.nome { font-weight: 600; font-size: 13px; width: 40%; }
+                td.assinatura { width: 60%; }
+                
+                @media print {
+                    .no-print { display: none; }
+                    body { padding: 0; }
+                    @page { margin: 1cm; size: A4; }
+                }
+                .btn-print { background: #7c5cfc; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-bottom: 20px; }
+            </style>
+        </head>
+        <body>
+            <div class="no-print" style="text-align:right;">
+                <button class="btn-print" onclick="window.print()">🖨️ Imprimir Lista</button>
+            </div>
+            
+            <div class="header">
+                <h1>Seminário Vereda - Lista de Presença</h1>
+                <p>Lista de Assinaturas</p>
+            </div>
+
+            <div class="info-box">
+                <div class="info-item"><span class="label">Módulo:</span> ${mod.nome}</div>
+                <div class="info-item"><span class="label">Professor:</span> ${mod.professor}</div>
+                <div class="info-item"><span class="label">Data:</span> ${fmtDate(a.data)}</div>
+                <div class="info-item"><span class="label">Horário:</span> ${a.hora_inicio} às ${a.hora_fim}</div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nome do Aluno</th>
+                        <th>Assinatura do Aluno</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${alunosOrdenados.map(al => \`
+                        <tr>
+                            <td class="nome">\${al.nome}</td>
+                            <td class="assinatura"></td>
+                        </tr>
+                    \`).join('')}
+                </tbody>
+            </table>
+        </body>
+        </html>
+    `);
+    win.document.close();
+}
+
 async function aulaImprimirPresentes(aulaId) {
     const a = _aulas.find(x => x.id === aulaId);
     if (!a) return;
