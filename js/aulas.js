@@ -554,7 +554,7 @@ async function aulaImprimirPresentes(aulaId) {
     win.document.close();
 }
 
-function aulaNotificarPresentes(aulaId) {
+async function aulaNotificarPresentes(aulaId) {
     const a = _aulas.find(x => x.id === aulaId);
     if (!a) return;
     
@@ -572,18 +572,52 @@ function aulaNotificarPresentes(aulaId) {
         return;
     }
 
-    const emails = alunosPresentes.map(al => al.email.trim()).join(',');
+    if (!confirm(`Deseja notificar a presença por e-mail para ${alunosPresentes.length} alunos?`)) return;
+
     const mod = _modulos.find(m => m.id === a.modulo_id);
     const modNome = mod ? mod.nome : 'Sem disciplina';
-    const assunto = encodeURIComponent(`Confirmação de Presença - Seminário Vereda`);
-    const corpo = encodeURIComponent(`Olá,
-
-Sua presença na aula do dia ${fmtDate(a.data)} (${modNome}) foi registrada com sucesso!
-
-Agradecemos sua participação e dedicação.
-
-Seminário Vereda`);
+    const assunto = `Confirmação de Presença - Seminário Vereda`;
     
-    window.location.href = `mailto:?bcc=${emails}&subject=${assunto}&body=${corpo}`;
-    toast('Abrindo cliente de e-mail...', 'success');
+    toast('Enviando notificações, por favor aguarde...', 'info');
+
+    let sucessos = 0;
+    let falhas = 0;
+
+    // Dispara individualmente para formatar com o nome de cada um no Resend
+    for (const al of alunosPresentes) {
+        const mensagemHTML = `
+            <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px; color: #333; border: 1px solid #ddd; border-top: 4px solid #7c5cfc; border-radius: 8px;">
+                <h2 style="color: #1a1040; margin-top: 0;">Olá, ${al.nome}!</h2>
+                <p>Sua presença na aula do dia <strong>${fmtDate(a.data)}</strong> (${modNome}) foi registrada com sucesso.</p>
+                <p>Agradecemos sua participação e dedicação.</p>
+                <br>
+                <p style="font-size: 0.85em; color: #777;">Equipe Seminário Vereda</p>
+                
+                <hr style="border: 0; border-top: 1px solid #eaeaea; margin: 20px 0;">
+                <p style="font-size: 0.75em; color: #a1a1a1; text-align: center;">Vereda Academic System - ${new Date().getFullYear()}</p>
+            </div>
+        `;
+
+        try {
+            const response = await fetch('/api/enviar-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    para: [al.email.trim()], // Manda array apenas com o aluno da vez
+                    assunto: assunto,
+                    mensagemhtml: mensagemHTML
+                })
+            });
+            if (response.ok) sucessos++;
+            else falhas++;
+        } catch(e) {
+            falhas++;
+        }
+    }
+
+    if (falhas === 0) {
+        toast(`✅ Notificações enviadas com sucesso para ${sucessos} alunos!`, 'success');
+    } else {
+        toast(`Enviadas para ${sucessos}. Houve falha em ${falhas}.`, 'warn');
+    }
 }
