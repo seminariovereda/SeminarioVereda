@@ -113,6 +113,7 @@ function renderAulas() {
                 <div class="flex flex-wrap gap-2">
                   <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos">📝</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')" title="Ver Presentes">👥</button>
+                  <button class="btn btn-outline btn-sm" onclick="abrirModalEmailAula('${a.id}')" title="Enviar E-mail sobre esta aula">📧</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaImprimirAssinaturas('${a.id}')" title="Imprimir Lista para Assinatura">✍️</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar no WhatsApp">🟢</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')" title="Editar">✏️</button>
@@ -139,6 +140,7 @@ function renderAulas() {
               <div class="flex gap-2">
                   <button class="btn btn-primary btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos">📝</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaVerPresentes('${a.id}')" title="Ver Presentes">👥</button>
+                  <button class="btn btn-outline btn-sm" onclick="abrirModalEmailAula('${a.id}')" title="Enviar E-mail sobre esta aula">📧</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaImprimirAssinaturas('${a.id}')" title="Imprimir Lista para Assinatura">✍️</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar no WhatsApp">🟢</button>
                   <button class="btn btn-outline btn-sm" onclick="aulaEditar('${a.id}')" title="Editar">✏️</button>
@@ -630,4 +632,95 @@ async function aulaNotificarPresentes(aulaId) {
     } else {
         toast(`Enviadas para ${sucessos}. Houve falha em ${falhas}.`, 'warn');
     }
+}
+
+// ---- Disparo de E-mails com Template de Aula ----
+
+let _alunosParaEmail = [];
+
+function abrirModalEmailAula(aulaId) {
+    const a = _aulas.find(x => x.id === aulaId);
+    if (!a) return;
+    
+    const mod = _modulos.find(m => m.id === a.modulo_id);
+    const modNome = mod ? mod.nome : 'Sem disciplina';
+    const profNome = mod ? mod.professor : '-';
+    const dataFmt = fmtDate(a.data);
+
+    _alunosParaEmail = _alunos.filter(al => al.email && al.email.trim() !== '');
+
+    const inputAssunto = document.querySelector('#form-email-massa [name="assunto"]');
+    const editor = document.getElementById('email-editor-html');
+    const countSpan = document.getElementById('email-massa-count');
+
+    inputAssunto.value = `Informativo: Aula de ${modNome} - ${dataFmt}`;
+    
+    editor.innerHTML = `
+        <div style="font-family: sans-serif;">
+            <h2 style="color: #1a1040;">📖 Informativo de Aula</h2>
+            <p>Olá, estimado(a) aluno(a),</p>
+            <p>Gostaríamos de compartilhar informações importantes sobre a nossa próxima aula:</p>
+            <div style="background: #f4f4f4; padding: 15px; border-radius: 8px; border-left: 4px solid #7c5cfc;">
+                <strong>Módulo:</strong> ${modNome}<br>
+                <strong>Professor:</strong> ${profNome}<br>
+                <strong>Data:</strong> ${dataFmt}<br>
+                <strong>Horário:</strong> ${a.hora_inicio} às ${a.hora_fim}<br>
+                <strong>Código de Presença:</strong> <code style="color:#7c5cfc; font-weight:bold">${a.codigo_dia}</code>
+            </div>
+            <p>Contamos com a sua presença!</p>
+            <p>Atenciosamente,<br><strong>Equipe Seminário Vereda</strong></p>
+        </div>
+    `;
+
+    countSpan.textContent = _alunosParaEmail.length;
+    document.getElementById('modal-email-massa').classList.add('open');
+}
+
+async function enviarEmailMassaForm(e) {
+    e.preventDefault();
+    if (_alunosParaEmail.length === 0) {
+        toast('Não há alunos com e-mail válido.', 'warn');
+        return;
+    }
+
+    const htmlContent = document.getElementById('email-editor-html').innerHTML.trim();
+    if (!htmlContent) { toast('A mensagem não pode estar vazia.', 'warn'); return; }
+
+    const assunto = e.target.assunto.value.trim();
+    const emails = _alunosParaEmail.map(a => a.email.trim());
+    const btn = document.getElementById('btn-submit-email-massa');
+
+    btn.disabled = true;
+    btn.textContent = '⏱️ Enviando em massa...';
+
+    try {
+        const response = await fetch('/api/enviar-email', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                para: emails,
+                assunto: assunto,
+                mensagemhtml: htmlContent
+            })
+        });
+
+        const data = await response.json();
+        if (response.ok && data.success) {
+            toast(`🚀 Sucesso: ${data.message || 'E-mails enviados!'}`, 'success');
+            document.getElementById('modal-email-massa').classList.remove('open');
+        } else {
+            toast('Erro no servidor ao enviar.', 'error');
+            console.error(data);
+        }
+    } catch (err) {
+        toast('Falha de conexão: ' + err.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 Enviar E-mails Agora';
+    }
+}
+
+function execCmdEmail(command, value = null) {
+    document.execCommand(command, false, value);
+    document.getElementById('email-editor-html').focus();
 }
