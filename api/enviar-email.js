@@ -16,7 +16,7 @@ export default async function handler(req, res) {
         // Variáveis de ambiente configuradas no Vercel
         // Requer o email remetente e uma "Senha de Aplicativo" do Google (não é sua senha normal)
         const GMAIL_USER = process.env.GMAIL_USER || 'seminariovereda@gmail.com';
-        const GMAIL_PASS = process.env.GMAIL_PASS || '';
+        const GMAIL_PASS = process.env.GMAIL_PASS || 'ekdwgpquunmwcfao';
 
         if (!GMAIL_PASS) {
              return res.status(500).json({ 
