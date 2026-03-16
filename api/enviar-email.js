@@ -1,4 +1,6 @@
-// Arquivo de Função Serverless do Vercel para envio de emails via Resend
+const nodemailer = require('nodemailer');
+
+// Arquivo de Função Serverless do Vercel para envio de emails via Gmail (Modo Oficial)
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Método não permitido. Use POST.' });
@@ -11,15 +13,30 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: 'Campos obrigatórios: para, assunto, mensagemhtml.' });
         }
 
-        const API_KEY = process.env.RESEND_API_KEY || 're_Y5R9Zp3e_7oJecdz87j7waqHKrftYnUR5';
-        
-        // Garante que é array
+        // Variáveis de ambiente configuradas no Vercel
+        // Requer o email remetente e uma "Senha de Aplicativo" do Google (não é sua senha normal)
+        const GMAIL_USER = process.env.GMAIL_USER || 'seminariovereda@gmail.com';
+        const GMAIL_PASS = process.env.GMAIL_PASS || '';
+
+        if (!GMAIL_PASS) {
+             return res.status(500).json({ 
+                 error: 'O sistema requer a configuração de uma Senha de App do Gmail no Vercel (GMAIL_PASS).',
+                 instrucoes: 'Acesse https://myaccount.google.com/apppasswords para gerar uma.'
+             });
+        }
+
         let listaEmails = Array.isArray(para) ? para : [para];
 
-        // Se a conta já tiver domínio verificado, é preciso alterar o e-mail de envio abaixo de onboarding@resend.dev para admin@seudominio.com.br
-        const emailRemetente = 'Seminário Vereda <seminariovereda@gmail.com>'; 
+        // Cria a central de comunicação do Gmail
+        let transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: GMAIL_USER,
+                pass: GMAIL_PASS
+            }
+        });
 
-        // O Resend permite até 50 destinatários por request via BCC. Vamos dividir em lotes de 40.
+        // Loop para enviar para os alunos em blocos (Evitar bloqueio)
         const chunk = 40;
         let sucessos = 0;
         let erros = [];
@@ -27,34 +44,29 @@ export default async function handler(req, res) {
         for (let i = 0; i < listaEmails.length; i += chunk) {
             const loteCco = listaEmails.slice(i, i + chunk);
             
-            const response = await fetch('https://api.resend.com/emails', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${API_KEY}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    from: emailRemetente,
-                    to: emailRemetente, // Envia para o próprio remetente (não mostra pros alunos)
-                    bcc: loteCco,       // Os alunos vão todos em cópia oculta (privacidade)
+            try {
+                // Se array só tem 1 (Envio de Presença), enviamos no "to:" direto
+                // Se array é grande (Massa), mandamos só para nós mesmos e BCC para os alunos.
+                const mailOptions = {
+                    from: `"Seminário Vereda" <${GMAIL_USER}>`,
+                    to: loteCco.length === 1 ? loteCco[0] : GMAIL_USER, 
+                    bcc: loteCco.length > 1 ? loteCco : [],
                     subject: assunto,
                     html: mensagemhtml,
-                })
-            });
+                    replyTo: GMAIL_USER
+                };
 
-            const data = await response.json();
-            
-            if (response.ok) {
+                await transporter.sendMail(mailOptions);
                 sucessos += loteCco.length;
-            } else {
-                erros.push(data);
+            } catch (errChunk) {
+                erros.push(errChunk.message);
             }
         }
 
         if (erros.length === 0) {
-            return res.status(200).json({ success: true, message: `Enviado para ${sucessos} alunos.` });
+            return res.status(200).json({ success: true, message: `Enviado para ${sucessos} alunos via Gmail.` });
         } else if (sucessos > 0) {
-            return res.status(207).json({ success: true, message: `Enviado parcial (${sucessos}), com falhas.`, erros });
+            return res.status(207).json({ success: true, message: `Enviado parcial (${sucessos}). Falhas: ${erros.join(', ')}` });
         } else {
             return res.status(400).json({ success: false, error: erros[0] });
         }
