@@ -59,6 +59,17 @@ function moduloEditar(id) {
     f.nome.value = m.nome;
     f.professor.value = m.professor;
     f.foto_prof_url.value = m.foto_prof_url || '';
+    
+    // Atualiza preview
+    const preview = document.getElementById('foto_url_prof_preview');
+    if (preview) {
+        if (m.foto_prof_url) {
+            preview.innerHTML = `✅ Foto atual: <a href="${m.foto_prof_url}" target="_blank">Ver</a>`;
+        } else {
+            preview.innerHTML = '';
+        }
+    }
+
     f.descricao.value = m.descricao || '';
     f.carga_horaria.value = m.carga_horaria || '';
     f.data_inicio.value = m.data_inicio || '';

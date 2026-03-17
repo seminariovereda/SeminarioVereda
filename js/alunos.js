@@ -139,6 +139,17 @@ function alunoEditar(id) {
     f.genero.value = a.genero || 'M';
     f.bairro.value = a.bairro || '';
     f.foto_url.value = a.foto_url || '';
+    
+    // Atualiza preview
+    const preview = document.getElementById('foto_url_aluno_preview');
+    if (preview) {
+        if (a.foto_url) {
+            preview.innerHTML = `✅ Foto atual: <a href="${a.foto_url}" target="_blank">Ver</a>`;
+        } else {
+            preview.innerHTML = '';
+        }
+    }
+
     document.getElementById('modal-aluno-title').textContent = 'Editar Aluno';
     document.getElementById('modal-aluno').classList.add('open');
 }
