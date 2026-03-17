@@ -49,7 +49,7 @@ module.exports = async function handler(req, res) {
         return res.status(500).json({ 
             success: false, 
             error: error.message,
-            stack: process.env.NODE_ENV === 'development' ? error.stack : undefined 
+            debug_info: `Tentando usar user: ${GMAIL_USER.substring(0, 4)}...`
         });
     }
 };
