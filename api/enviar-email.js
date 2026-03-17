@@ -9,8 +9,8 @@ module.exports = async function handler(req, res) {
         const { para, assunto, mensagemhtml } = req.body;
         
         // Gmail App Passwords devem ser limpos de espaços
-        const GMAIL_USER = (process.env.GMAIL_USER || 'seminariovereda@gmail.com').trim();
-        const GMAIL_PASS = (process.env.GMAIL_PASS || 'ekdwgpquunmwcfao').replace(/\s/g, '');
+        const GMAIL_USER = (process.env.GMAIL_USER || 'andreborgesrio@gmail.com').trim();
+        const GMAIL_PASS = (process.env.GMAIL_PASS || 'tolsxvmgjtbdobdj').replace(/\s/g, '');
 
         if (!para || !assunto) {
             return res.status(400).json({ success: false, error: 'Campos "para" e "assunto" são obrigatórios.' });
