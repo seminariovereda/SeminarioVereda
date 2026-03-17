@@ -50,8 +50,11 @@ module.exports = async function handler(req, res) {
         return res.status(500).json({ 
             success: false, 
             error: error.message,
-            code: error.code,
-            command: error.command
+            debug_auth: {
+                user_preview: GMAIL_USER ? GMAIL_USER.substring(0, 4) + '...' : 'vazio',
+                pass_preview: GMAIL_PASS ? GMAIL_PASS.substring(0, 4) + '...' : 'vazio'
+            },
+            code: error.code
         });
     }
 };
