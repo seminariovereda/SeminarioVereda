@@ -1,39 +1,33 @@
 // ============================================================
-// questionarios.js — Trabalhos e Questionários Online
+// questionarios.js — Trabalhos e Questionários Online (Supabase)
 // ============================================================
 
 let _questionarios = [];
 let _respostas = [];
 let _currentQuestionarioId = null;
 let _currentReportQId = null;
-const Q_HEADERS = ['id', 'modulo_id', 'titulo', 'descricao_html', 'questoes_json', 'data_criacao', 'ativo', 'aula_id'];
-const R_HEADERS = ['id', 'questionario_id', 'aluno_id', 'aluno_nome', 'respostas_json', 'nota', 'data_envio', 'status'];
 
 // ---- Data Layer ----
 async function carregarQuestionarios(refresh = false) {
     try {
-        const txt = await ghRawGet('questionarios.csv', refresh);
-        _questionarios = parseCsv(txt);
+        _questionarios = await ghRawGet('questionarios.csv');
     } catch { _questionarios = []; }
     return _questionarios;
 }
 
 async function carregarRespostas(refresh = false) {
     try {
-        const txt = await ghRawGet('respostas.csv', refresh);
-        _respostas = parseCsv(txt);
+        _respostas = await ghRawGet('respostas.csv');
     } catch { _respostas = []; }
     return _respostas;
 }
 
 async function salvarQuestionarios() {
-    const csv = serializeCsv(Q_HEADERS, _questionarios);
-    await ghWriteFile('questionarios.csv', csv, 'Atualização de questionários');
+    await ghWriteFile('questionarios.csv', _questionarios, 'Atualização de questionários');
 }
 
 async function salvarRespostas() {
-    const csv = serializeCsv(R_HEADERS, _respostas);
-    await ghWriteFile('respostas.csv', csv, 'Atualização de respostas/notas');
+    await ghWriteFile('respostas.csv', _respostas, 'Atualização de respostas/notas');
 }
 
 // ---- Editor (Admin) ----
@@ -259,9 +253,13 @@ async function salvarQuestionarioForm(e) {
     if (_currentQuestionarioId) {
         const idx = _questionarios.findIndex(q => q.id === _currentQuestionarioId);
         if (idx >= 0) {
-            _questionarios[idx].titulo = f.titulo.value.trim();
-            _questionarios[idx].descricao_html = document.getElementById('q-editor-html').innerHTML;
-            _questionarios[idx].questoes_json = JSON.stringify(_currentEditorQuestoes);
+            const atualizado = {
+                titulo: f.titulo.value.trim(),
+                descricao_html: document.getElementById('q-editor-html').innerHTML,
+                questoes_json: JSON.stringify(_currentEditorQuestoes)
+            };
+            await sbUpdate('questionarios.csv', _currentQuestionarioId, atualizado);
+            Object.assign(_questionarios[idx], atualizado);
         }
     } else {
         const novo = {
@@ -274,10 +272,9 @@ async function salvarQuestionarioForm(e) {
             ativo: '1',
             aula_id: aulaId
         };
+        await ghAppendCsvLine('questionarios.csv', novo);
         _questionarios.push(novo);
     }
-
-    await salvarQuestionarios();
     toast('Questionário salvo com sucesso!', 'success');
     document.getElementById('modal-q-editor').classList.remove('open');
     renderQuestionariosAdmin(aulaId);
@@ -569,7 +566,7 @@ async function enviarRespostaAluno(e, qId) {
     };
 
     _respostas.push(novaResp);
-    await salvarRespostas();
+    await ghAppendCsvLine('respostas.csv', novaResp);
 
     if (precisaCorrecaoManual) {
         alert(`Trabalho enviado com sucesso!\nComo há questões discursivas, o professor irá corrigir e atribuir a nota final em breve.`);
@@ -646,7 +643,9 @@ async function atribuirNotaManual(respId, novaNota) {
     _respostas[idx].status = 'corrigido';
 
     try {
-        await salvarRespostas();
+        await sbUpdate('respostas.csv', respId, { nota: parseFloat(novaNota).toFixed(1), status: 'corrigido' });
+        _respostas[idx].nota = parseFloat(novaNota).toFixed(1);
+        _respostas[idx].status = 'corrigido';
         toast('Nota atualizada!', 'success');
     } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
 }
@@ -660,7 +659,8 @@ async function excluirRespostaAluno(respId) {
     _respostas.splice(idx, 1);
 
     try {
-        await salvarRespostas();
+        await sbDelete('respostas.csv', respId);
+        _respostas.splice(idx, 1);
         toast('Resposta excluída com sucesso!', 'success');
         verRespostasQuest(qId);
     } catch (e) {
@@ -670,10 +670,12 @@ async function excluirRespostaAluno(respId) {
 
 async function excluirQuest(id) {
     if (!confirm('Deseja excluir este trabalho permanentemente?')) return;
-    _questionarios = _questionarios.filter(q => q.id !== id);
-    await salvarQuestionarios();
-    toast('Excluído.', 'success');
-    renderQuestionariosAdmin(document.getElementById('q-manager-aula-id').value);
+    try {
+        await sbDelete('questionarios.csv', id);
+        _questionarios = _questionarios.filter(q => q.id !== id);
+        toast('Excluído.', 'success');
+        renderQuestionariosAdmin(document.getElementById('q-manager-aula-id').value);
+    } catch (e) { toast('Erro: ' + e.message, 'error'); }
 }
 
 function abrirRelatorioTrabalho() {

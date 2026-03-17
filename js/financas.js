@@ -1,12 +1,8 @@
 // ============================================================
-// financas.js — Módulo Financeiro do Seminário Vereda
-// Cada pagamento = uma linha em pagamentos.csv
-// Colunas: id, aluno_id, mes_ref (YYYY-MM), valor, data_pagamento, confirmado_por
-// Mensalidade padrão: R$ 80,00
+// financas.js — Módulo Financeiro do Seminário Vereda (Supabase)
 // ============================================================
 
 const VALOR_MENSALIDADE = 80;
-const PAGAMENTOS_HEADERS = ['id', 'aluno_id', 'mes_ref', 'valor', 'data_pagamento', 'confirmado_por'];
 let _pagamentos = [];
 let _finChart = null;
 
@@ -14,8 +10,7 @@ let _finChart = null;
 async function finCarregarPagamentos(force = false) {
     if (!force && _pagamentos.length > 0) return _pagamentos;
     try {
-        const txt = await ghRawGet('pagamentos.csv');
-        _pagamentos = parseCsv(txt);
+        _pagamentos = await ghRawGet('pagamentos.csv');
     } catch { _pagamentos = []; }
     return _pagamentos;
 }
@@ -250,28 +245,17 @@ async function finConfirmarPagamento(alunoId, nomeAluno, mesRef) {
 
     try {
         const admin = getAdminSession() || {};
-        const novoId = 'pag' + genId();
         const hoje = new Date().toISOString().slice(0, 10);
-        const linha = `${novoId},${alunoId},${mesRef},${VALOR_MENSALIDADE},${hoje},${admin.nome || 'Admin'}`;
-
-        // Garante que o arquivo já existe com cabeçalho antes de annexar
-        try {
-            const { content } = await ghReadFile('pagamentos.csv');
-            if (!content || content.trim() === '' || !content.startsWith('id,')) {
-                // Arquivo vazio ou corrompido: reescreve do zero
-                await ghWriteFile('pagamentos.csv',
-                    PAGAMENTOS_HEADERS.join(',') + '\n' + linha + '\n',
-                    `Init pagamentos: ${nomeAluno} ${mesRef}`);
-            } else {
-                await ghAppendCsvLine('pagamentos.csv', linha);
-            }
-        } catch {
-            // arquivo não existe ainda
-            await ghWriteFile('pagamentos.csv',
-                PAGAMENTOS_HEADERS.join(',') + '\n' + linha + '\n',
-                `Init pagamentos: ${nomeAluno} ${mesRef}`);
-        }
-
+        const novoPag = {
+            id: 'pag' + genId(),
+            aluno_id: alunoId,
+            mes_ref: mesRef,
+            valor: String(VALOR_MENSALIDADE),
+            data_pagamento: hoje,
+            confirmado_por: admin.nome || 'Admin'
+        };
+        await ghAppendCsvLine('pagamentos.csv', novoPag);
+        _pagamentos.push(novoPag);
         toast(`✅ Pagamento de ${nomeAluno} confirmado!`, 'success');
         await finCarregar();
     } catch (e) {
@@ -284,9 +268,8 @@ async function finRevogar(pagId, nomeAluno, mesRef) {
     if (!confirm(`Estornar pagamento de ${nomeAluno} em ${finFormatMes(mesRef)}? O registro será removido.`)) return;
 
     try {
+        await sbDelete('pagamentos.csv', pagId);
         _pagamentos = _pagamentos.filter(p => p.id !== pagId);
-        const csv = serializeCsv(PAGAMENTOS_HEADERS, _pagamentos);
-        await ghWriteFile('pagamentos.csv', csv, `Estorno: ${nomeAluno} ${mesRef}`);
         toast(`Pagamento estornado.`, 'success');
         await finCarregar();
     } catch (e) {

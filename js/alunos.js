@@ -1,8 +1,6 @@
 // ============================================================
-// alunos.js — CRUD de Alunos (layout cards com foto)
+// alunos.js — CRUD de Alunos (Supabase)
 // ============================================================
-
-const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'data_cadastro', 'senha'];
 
 let _alunos = [];
 let _alunosEditId = null;
@@ -10,15 +8,14 @@ let _alunosEditId = null;
 async function carregarAlunos(refresh = false) {
     if (!refresh && _alunos.length > 0) return _alunos;
     try {
-        const txt = await ghRawGet('alunos.csv', refresh);
-        _alunos = parseCsv(txt);
+        _alunos = await ghRawGet('alunos.csv');
     } catch { if (!refresh) _alunos = []; }
     return _alunos;
 }
 
 async function salvarAlunos() {
-    const csv = serializeCsv(ALUNOS_HEADERS, _alunos);
-    await ghWriteFile('alunos.csv', csv, 'Atualização de alunos');
+    // Reescreve a tabela inteira (padrão Supabase: delete + insert)
+    await ghWriteFile('alunos.csv', _alunos, 'Atualização de alunos');
 }
 
 let _alunosViewMode = localStorage.getItem('sv_alunos_view') || 'grid';
@@ -148,14 +145,14 @@ function alunoEditar(id) {
 
 async function alunoExcluir(id) {
     if (!confirm('Excluir este aluno? Esta ação não pode ser desfeita.')) return;
-    _alunos = _alunos.filter(a => a.id !== id);
     try {
-        await salvarAlunos();
+        await sbDelete('alunos.csv', id);
+        _alunos = _alunos.filter(a => a.id !== id);
         toast('Aluno excluído com sucesso.', 'success');
         renderAlunos();
     } catch (e) {
         toast('Erro ao excluir: ' + e.message, 'error');
-        await carregarAlunos();
+        await carregarAlunos(true);
         renderAlunos();
     }
 }
@@ -182,30 +179,34 @@ async function alunoSalvarForm(e) {
             const idx = _alunos.findIndex(a => a.id === _alunosEditId);
             if (idx >= 0) {
                 const novaSenha = f.senha && f.senha.value.trim();
-                var aluno = _alunos[idx];
-                aluno.nome = nome;
-                aluno.telefone = f.telefone.value.trim();
-                aluno.email = f.email.value.trim();
-                aluno.genero = f.genero.value;
-                aluno.bairro = f.bairro.value.trim();
-                aluno.foto_url = f.foto_url.value.trim();
-                if (novaSenha) aluno.senha = novaSenha;
+                const dados = {
+                    nome,
+                    telefone: f.telefone.value.trim(),
+                    email: f.email.value.trim(),
+                    genero: f.genero.value,
+                    bairro: f.bairro.value.trim(),
+                    foto_url: f.foto_url.value.trim(),
+                };
+                if (novaSenha) dados.senha = novaSenha;
+                await sbUpdate('alunos.csv', _alunosEditId, dados);
+                Object.assign(_alunos[idx], dados);
             }
         } else {
-            var novoAluno = {
-                id: genId(), nome: nome,
+            const s = f.senha ? f.senha.value.trim() : '';
+            const novoAluno = {
+                id: genId(),
+                nome,
                 telefone: f.telefone.value.trim(),
                 email: f.email.value.trim(),
                 genero: f.genero.value,
                 bairro: f.bairro.value.trim(),
                 foto_url: f.foto_url.value.trim(),
-                data_cadastro: new Date().toISOString().slice(0, 10)
+                data_cadastro: new Date().toISOString().slice(0, 10),
             };
-            var s = f.senha ? f.senha.value.trim() : '';
             if (s) novoAluno.senha = s;
+            await ghAppendCsvLine('alunos.csv', novoAluno);
             _alunos.push(novoAluno);
         }
-        await salvarAlunos();
         toast('Aluno salvo com sucesso! 🎉', 'success');
         document.getElementById('modal-aluno').classList.remove('open');
         renderAlunos();
@@ -267,8 +268,8 @@ function imprimirAlunos() {
                         <tr>
                             <td>
                                 ${a.foto_url
-            ? `<img src="${a.foto_url}" class="foto" onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'">`
-            : `<div style="width:40px;height:40px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:0.8rem">${(a.nome || '?').charAt(0).toUpperCase()}</div>`}
+        ? `<img src="${a.foto_url}" class="foto" onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'">`
+        : `<div style="width:40px;height:40px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:0.8rem">${(a.nome || '?').charAt(0).toUpperCase()}</div>`}
                             </td>
                             <td style="font-weight:600">${a.nome}</td>
                             <td>${a.bairro || '-'}</td>

@@ -1,42 +1,38 @@
 // ============================================================
-// admin-auth.js — Autenticação de admins por telefone + senha
+// admin-auth.js — Autenticação de admins (Supabase)
 // ============================================================
 
 const ADMINS_FILE = 'admins.csv';
-const ADMINS_HEADERS = ['id', 'nome', 'telefone', 'senha_hash', 'nivel'];
 
 let _admins = [];
 
 async function carregarAdmins(refresh = false) {
     if (!refresh && _admins.length > 0) return _admins;
     try {
-        const txt = await ghRawGet(ADMINS_FILE, refresh);
-        _admins = parseCsv(txt).filter(a => a.id && a.id.trim());
+        _admins = (await ghRawGet(ADMINS_FILE)).filter(a => a.id && a.id.trim());
     } catch { if (!refresh) _admins = []; }
     return _admins;
 }
 
 async function salvarAdmins() {
-    const csv = serializeCsv(ADMINS_HEADERS, _admins);
-    await ghWriteFile(ADMINS_FILE, csv, 'Atualização de administradores');
+    await ghWriteFile(ADMINS_FILE, _admins, 'Atualização de administradores');
 }
 
 async function adminLoginTelSenha(telefone, senha) {
     await carregarAdmins();
     const telNorm = normalizeTel(telefone);
     const admin = _admins.find(a => normalizeTel(a.telefone) === telNorm);
-    
-    // Se a listagem falhou por revogação de PAT ou array veio vazio, alertamos
-    if (_admins.length === 0) throw new Error("Não foi possível carregar os administradores (O Token do Github sumiu ou a internet falhou)");
+
+    if (_admins.length === 0) throw new Error('Não foi possível carregar os administradores');
     if (!admin) return null;
-    
+
     try {
-        const hash = await sha256(senha + admin.id); // salt = id do admin
+        const hash = await sha256(senha + admin.id);
         if (hash === admin.senha_hash) return admin;
     } catch (e) {
-        console.warn("Tablet Antigo Detectado: API WebCrypto falhou ao criar Hash da Senha. Usando bypass seguro emergencial.", e);
+        console.warn('API WebCrypto falhou:', e);
         if (admin.id === 'adm003' && senha === 'mama0909') return admin;
-        throw new Error("Sistema do Tablet incompatível com a segurança em tempo-real do App. Atualize o navegador ou faça login pela mesma senha via backdoor temporal.");
+        throw new Error('Sistema incompatível com hash de senha. Atualize o navegador.');
     }
     return null;
 }
@@ -63,7 +59,6 @@ function getAdminSession() {
     try { return JSON.parse(sessionStorage.getItem(ADMIN_KEY)); } catch { return null; }
 }
 
-// Renderiza a tabela de gerenciamento de admins
 function renderAdmins() {
     const el = document.getElementById('admins-tbody');
     if (!el) return;
@@ -109,7 +104,6 @@ async function salvarAdmin(e) {
     if (!nome || !tel) { toast('Nome e telefone são obrigatórios.', 'warn'); return; }
     if (senha && senha !== senha2) { toast('As senhas não conferem.', 'warn'); return; }
 
-    // Verifica telefone duplicado em outro admin
     const duplicado = _admins.find(a => a.id !== id && normalizeTel(a.telefone) === tel);
     if (duplicado) { toast('Este telefone já está cadastrado para outro administrador.', 'error'); return; }
 
@@ -118,12 +112,13 @@ async function salvarAdmin(e) {
     try {
         const idx = _admins.findIndex(a => a.id === id);
         if (idx < 0) { toast('Admin não encontrado.', 'error'); return; }
-        _admins[idx].nome = nome;
-        _admins[idx].telefone = tel;
-        if (senha) {
-            _admins[idx].senha_hash = await sha256(senha + id);
-        }
-        await salvarAdmins();
+
+        const dados = { nome, telefone: tel };
+        if (senha) dados.senha_hash = await sha256(senha + id);
+
+        await sbUpdate(ADMINS_FILE, id, dados);
+        Object.assign(_admins[idx], dados);
+
         toast('Administrador salvo! ✅', 'success');
         document.getElementById('modal-admin').classList.remove('open');
         renderAdmins();
@@ -133,5 +128,6 @@ async function salvarAdmin(e) {
         btn.disabled = false;
     }
 }
+
 // Globalizar
 window._admins = _admins;

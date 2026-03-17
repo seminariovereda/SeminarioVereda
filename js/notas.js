@@ -1,15 +1,13 @@
 // ============================================================
-// notas.js — Sistema de Avaliações e Médias
+// notas.js — Sistema de Avaliações e Médias (Supabase)
 // ============================================================
 
-const NOTAS_HEADERS = ['id', 'aluno_id', 'modulo_id', 'av1', 'av2', 'av3'];
 let _notas = [];
 
 async function carregarNotas(refresh = false) {
     if (!refresh && _notas.length > 0) return _notas;
     try {
-        const txt = await ghRawGet('notas.csv', refresh);
-        _notas = parseCsv(txt);
+        _notas = await ghRawGet('notas.csv');
     } catch { if (!refresh) _notas = []; }
     return _notas;
 }
@@ -134,21 +132,24 @@ async function notasSalvarTudo() {
         await carregarNotas(true);
         const rows = document.querySelectorAll('#notas-tbody tr');
 
-        rows.forEach(tr => {
+        for (const tr of rows) {
             const alunoId = tr.dataset.alunoId;
             const av1 = tr.querySelector('[data-tipo="av1"]').value;
             const av2 = tr.querySelector('[data-tipo="av2"]').value;
             const av3 = tr.querySelector('[data-tipo="av3"]').value;
 
             const idx = _notas.findIndex(n => n.aluno_id === alunoId && n.modulo_id === moduloId);
-            const data = { id: (idx >= 0 ? _notas[idx].id : genId()), aluno_id: alunoId, modulo_id: moduloId, av1, av2, av3 };
-
-            if (idx >= 0) _notas[idx] = data;
-            else _notas.push(data);
-        });
-
-        const csv = serializeCsv(NOTAS_HEADERS, _notas);
-        await ghWriteFile('notas.csv', csv, `Lançamento de notas: ${moduloId}`);
+            if (idx >= 0) {
+                // Atualiza existente
+                await sbUpdate('notas.csv', _notas[idx].id, { av1, av2, av3 });
+                Object.assign(_notas[idx], { av1, av2, av3 });
+            } else {
+                // Insere novo
+                const nova = { id: genId(), aluno_id: alunoId, modulo_id: moduloId, av1, av2, av3 };
+                await ghAppendCsvLine('notas.csv', nova);
+                _notas.push(nova);
+            }
+        }
         toast('✅ Notas salvas com sucesso!', 'success');
     } catch (e) {
         toast('Erro ao salvar: ' + e.message, 'error');

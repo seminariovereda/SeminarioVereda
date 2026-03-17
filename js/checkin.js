@@ -70,8 +70,7 @@ async function verificarAluno(modo) {
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Verificando...'; }
 
   try {
-    const alunoTxt = await ghRawGet('alunos.csv');
-    const alunos = parseCsv(alunoTxt);
+    const alunos = await ghRawGet('alunos.csv');
     const aluno = alunos.find(a =>
       (a.email && a.email.toLowerCase() === ident) ||
       (a.telefone && a.telefone.replace(/\D/g, '') === ident.replace(/\D/g, ''))
@@ -127,16 +126,7 @@ async function acessarPortal(modo) {
     if (!aluno.senha) {
       // Cria a senha
       aluno.senha = pwd;
-      
-      let txt = await ghRawGet('alunos.csv');
-      let alunos = parseCsv(txt);
-      const idx = alunos.findIndex(a => a.id === aluno.id);
-      if (idx !== -1) {
-        alunos[idx].senha = pwd;
-        const ALUNOS_HEADERS = ['id', 'nome', 'telefone', 'email', 'genero', 'bairro', 'foto_url', 'data_cadastro', 'senha'];
-        const csv = serializeCsv(ALUNOS_HEADERS, alunos);
-        await ghWriteFile('alunos.csv', csv, 'Aluno criou senha no portal');
-      }
+      await sbUpdate('alunos.csv', aluno.id, { senha: pwd });
       toast('Senha criada com sucesso!', 'success');
     } else if (aluno.senha !== pwd) {
       toast('Senha incorreta.', 'error');
@@ -165,22 +155,17 @@ async function renderFrequenciaAluno(aluno) {
   const wrap = document.getElementById('portal-content');
   wrap.innerHTML = `<div class="text-center text-muted" style="padding:20px">⏳ Carregando frequência...</div>`;
 
-  const [aulasTxt, presTxt, modTxt, notasTxt, anunciosTxt, quantTxt, respTxt] = await Promise.all([
-    ghRawGet('aulas.csv').catch(() => ''),
-    ghRawGet('presencas.csv').catch(() => ''),
-    ghRawGet('modulos.csv').catch(function() { return ''; }),
-    ghRawGet('notas.csv').catch(function() { return ''; }),
-    ghRawGet('anuncios.csv').catch(function() { return ''; }),
-    ghRawGet('questionarios.csv').catch(function() { return ''; }),
-    ghRawGet('respostas.csv').catch(function() { return ''; })
+  const [aulas, presencas, modulos, notas, anuncios, _q, _r] = await Promise.all([
+    ghRawGet('aulas.csv').catch(() => []),
+    ghRawGet('presencas.csv').catch(() => []),
+    ghRawGet('modulos.csv').catch(() => []),
+    ghRawGet('notas.csv').catch(() => []),
+    ghRawGet('anuncios.csv').catch(() => []),
+    ghRawGet('questionarios.csv').catch(() => []),
+    ghRawGet('respostas.csv').catch(() => [])
   ]);
-  const aulas = parseCsv(aulasTxt);
-  const presencas = parseCsv(presTxt);
-  const modulos = parseCsv(modTxt);
-  const notas = parseCsv(notasTxt);
-  const anuncios = parseCsv(anunciosTxt);
-  _questionarios = parseCsv(quantTxt); // Store in global for renderQuestionariosPortal
-  _respostas = parseCsv(respTxt); // Store in global for renderQuestionariosPortal
+  _questionarios = _q;
+  _respostas = _r;
   const hoje = new Date().toISOString().slice(0, 10);
 
   const realizadas = aulas.filter(a => a.data <= hoje);
@@ -359,25 +344,20 @@ async function processarCheckin(aluno) {
   wrap.innerHTML = `<div class="text-center text-muted" style="padding:24px">⏳ Verificando aula...</div>`;
 
   try {
-    const aulasTxt = await ghRawGet('aulas.csv');
-    const aulas = parseCsv(aulasTxt);
+    const aulas = await ghRawGet('aulas.csv');
     const aula = aulas.find(a => a.id === _checkinAula.aulaId);
 
     if (!aula) { showPortalError('Aula não encontrada.'); return; }
     if (aula.codigo_dia !== _checkinAula.codigoDia) { showPortalError('Código de acesso inválido.'); return; }
 
-    // Janela de tempo estrita acoplada aos dados da aula (agora dinâmico)
     const agora = new Date();
     const horaMin = agora.getHours() * 60 + agora.getMinutes();
-
-    // Fallback pra 19:30 - 21:00 caso o usuário não tenha cadastrado horas na aula
     const strInicio = aula.hora_inicio || '19:30';
     const strFim = aula.hora_fim || '21:00';
     const [hI, mI] = strInicio.split(':').map(Number);
     const [hF, mF] = strFim.split(':').map(Number);
-
-    const minInicio = hI * 60 + mI - 30; // 30min antes
-    const minFim = hF * 60 + mF + 30;    // 30min depois
+    const minInicio = hI * 60 + mI - 30;
+    const minFim = hF * 60 + mF + 30;
 
     if (aula.data !== agora.toISOString().slice(0, 10) || horaMin < minInicio || horaMin > minFim) {
       const displayInicio = subMin(strInicio, 30);
@@ -388,15 +368,13 @@ async function processarCheckin(aluno) {
 
     // Checa duplicata
     try {
-      const presTxt = await ghRawGet('presencas.csv');
-      const pres = parseCsv(presTxt);
+      const pres = await ghRawGet('presencas.csv');
       const ja = pres.find(p => p.aluno_id === aluno.id && p.data_aula === aula.data);
       if (ja) { await exibirTicket(aluno, ja.ticket_codigo, ja.hora_confirmacao, aula); return; }
     } catch { }
 
     // Renderiza botão de confirmação
-    const modTxt = await ghRawGet('modulos.csv').catch(() => '');
-    const modulos = parseCsv(modTxt);
+    const modulos = await ghRawGet('modulos.csv').catch(() => []);
     const modulo = modulos.find(m => m.id === aula.modulo_id);
 
     wrap.innerHTML = `
@@ -433,15 +411,26 @@ async function confirmarPresencaFinal(aulaId, data, codigo, moduloId) {
     const ticket = await gerarTicket(_alunoPortal.id, data, codigo);
     const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-    // Grava fila e presencas
-    const linhaFila = `${_alunoPortal.id},${data},${hora},${ticket},${Date.now()}`;
-    await ghAppendCsvLine('presencas_fila.csv', linhaFila);
+    // Grava fila (objeto)
+    await ghAppendCsvLine('presencas_fila.csv', {
+      aluno_id: _alunoPortal.id,
+      data_aula: data,
+      hora_confirmacao: hora,
+      ticket_codigo: ticket,
+      timestamp: Date.now().toString()
+    });
+    // Grava presença (objeto)
     const idPres = genId();
-    const linhaPres = `${idPres},${_alunoPortal.id},${data},${hora},${ticket},${moduloId}`;
-    await ghAppendCsvLine('presencas.csv', linhaPres);
+    await ghAppendCsvLine('presencas.csv', {
+      id: idPres,
+      aluno_id: _alunoPortal.id,
+      data_aula: data,
+      hora_confirmacao: hora,
+      ticket_codigo: ticket,
+      modulo_id: moduloId
+    });
 
-    const aulasTxt = await ghRawGet('aulas.csv').catch(() => '');
-    const aulas = parseCsv(aulasTxt);
+    const aulas = await ghRawGet('aulas.csv').catch(() => []);
     await exibirTicket(_alunoPortal, ticket, hora, aulas.find(a => a.id === aulaId) || { hora_inicio: '', hora_fim: '' });
   } catch (e) {
     toast('Erro: ' + e.message, 'error');

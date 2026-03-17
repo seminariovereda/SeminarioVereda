@@ -1,22 +1,19 @@
 // ============================================================
-// anuncios.js — Gerenciamento de Anúncios e Divulgação
+// anuncios.js — Gerenciamento de Anúncios e Divulgação (Supabase)
 // ============================================================
 
 let _anuncios = [];
-const ANUNCIOS_HEADERS = ['id', 'titulo', 'modulo_id', 'texto', 'autor_id', 'autor_nome', 'data_criacao'];
 
 async function carregarAnuncios(refresh = false) {
     if (!refresh && _anuncios.length > 0) return _anuncios;
     try {
-        const txt = await ghRawGet('anuncios.csv', refresh);
-        _anuncios = parseCsv(txt);
+        _anuncios = await ghRawGet('anuncios.csv');
     } catch { if (!refresh) _anuncios = []; }
     return _anuncios;
 }
 
 async function salvarAnuncios() {
-    const csv = serializeCsv(ANUNCIOS_HEADERS, _anuncios);
-    await ghWriteFile('anuncios.csv', csv, 'Atualização de anúncios');
+    await ghWriteFile('anuncios.csv', _anuncios, 'Atualização de anúncios');
 }
 
 function renderAnunciosAdmin() {
@@ -28,7 +25,7 @@ function renderAnunciosAdmin() {
         return;
     }
 
-    wrap.innerHTML = _anuncios.sort((a, b) => b.data_criacao.localeCompare(a.data_criacao)).map(a => {
+    wrap.innerHTML = _anuncios.sort((a, b) => String(b.data_criacao).localeCompare(String(a.data_criacao))).map(a => {
         const mod = _modulos.find(m => m.id === a.modulo_id);
         return `
             <div class="card" style="margin-bottom:16px; border-left: 4px solid var(--primary)">
@@ -76,8 +73,8 @@ async function salvarAnuncioForm(e) {
             data_criacao: Date.now().toString()
         };
 
+        await ghAppendCsvLine('anuncios.csv', novo);
         _anuncios.push(novo);
-        await salvarAnuncios();
         toast('Anúncio publicado!', 'success');
         document.getElementById('modal-anuncio').classList.remove('open');
         renderAnunciosAdmin();
@@ -88,9 +85,9 @@ async function salvarAnuncioForm(e) {
 
 async function excluirAnuncio(id) {
     if (!confirm('Deseja excluir este anúncio?')) return;
-    _anuncios = _anuncios.filter(a => a.id !== id);
     try {
-        await salvarAnuncios();
+        await sbDelete('anuncios.csv', id);
+        _anuncios = _anuncios.filter(a => a.id !== id);
         toast('Anúncio removido.', 'success');
         renderAnunciosAdmin();
     } catch (e) { toast('Erro: ' + e.message, 'error'); }
@@ -106,7 +103,7 @@ function renderAnunciosPortal(anuncios, modulos) {
                 <span>📢 Mural de Divulgação</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:16px">
-                ${anuncios.sort((a, b) => b.data_criacao.localeCompare(a.data_criacao)).map(a => {
+                ${anuncios.sort((a, b) => String(b.data_criacao).localeCompare(String(a.data_criacao))).map(a => {
         const mod = modulos.find(m => m.id === a.modulo_id);
         return `
                         <div style="padding:16px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:var(--radius-sm)">

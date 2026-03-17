@@ -1,5 +1,5 @@
 // ============================================================
-// dashboard.js — Dashboard por Turma e por Aluno
+// dashboard.js — Dashboard por Turma e por Aluno (Supabase)
 // ============================================================
 
 let _presencas = [];
@@ -7,8 +7,7 @@ let _presencas = [];
 async function carregarPresencas(refresh = false) {
   if (!refresh && _presencas.length > 0) return _presencas;
   try {
-    const txt = await ghRawGet('presencas.csv', refresh);
-    _presencas = parseCsv(txt);
+    _presencas = await ghRawGet('presencas.csv');
   } catch { if (!refresh) _presencas = []; }
   return _presencas;
 }
@@ -258,31 +257,32 @@ async function manusearPresencaManual(alunoId, aulaId, dataAula, jaPresente, ski
 
   try {
     toast('⏳ Processando...', 'info');
-    await carregarPresencas(true); // Garante dados mais recentes
+    await carregarPresencas(true);
 
     if (jaPresente) {
-      // Remover presença
-      _presencas = _presencas.filter(p => !(p.aluno_id === alunoId && p.data_aula === dataAula));
+      // Remover presença (acha o id e apaga no Supabase)
+      const pres = _presencas.find(p => p.aluno_id === alunoId && p.data_aula === dataAula);
+      if (pres) {
+        await sbDelete('presencas.csv', pres.id);
+        _presencas = _presencas.filter(p => !(p.aluno_id === alunoId && p.data_aula === dataAula));
+      }
     } else {
       // Adicionar presença manualmente
       const aula = _aulas.find(a => a.id === aulaId);
-      // Gera ticket simples sem depender de gerarTicket() do checkin.js
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       const ticket = 'MAN' + Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
       const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      _presencas.push({
+      const nova = {
         id: 'man' + genId(),
         aluno_id: alunoId,
         data_aula: dataAula,
         hora_confirmacao: hora,
         ticket_codigo: ticket,
         modulo_id: aula ? aula.modulo_id : ''
-      });
+      };
+      await ghAppendCsvLine('presencas.csv', nova);
+      _presencas.push(nova);
     }
-
-    const headers = ['id', 'aluno_id', 'data_aula', 'hora_confirmacao', 'ticket_codigo', 'modulo_id'];
-    const csv = serializeCsv(headers, _presencas);
-    await ghWriteFile('presencas.csv', csv, `Presença manual: ${alunoId} em ${dataAula}`);
 
     toast('✅ Registro atualizado com sucesso!', 'success');
     await carregarPresencas(true);

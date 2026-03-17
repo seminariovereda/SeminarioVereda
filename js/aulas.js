@@ -1,8 +1,6 @@
 // ============================================================
-// aulas.js — Calendário de aulas + geração de links
+// aulas.js — Calendário de aulas + geração de links (Supabase)
 // ============================================================
-
-const AULAS_HEADERS = ['id', 'data', 'hora_inicio', 'hora_fim', 'modulo_id', 'codigo_dia', 'link_checkin'];
 
 let _aulas = [];
 let _aulasEditId = null;
@@ -10,15 +8,13 @@ let _aulasEditId = null;
 async function carregarAulas(refresh = false) {
     if (!refresh && _aulas.length > 0) return _aulas;
     try {
-        const txt = await ghRawGet('aulas.csv', refresh);
-        _aulas = parseCsv(txt);
+        _aulas = await ghRawGet('aulas.csv');
     } catch { if (!refresh) _aulas = []; }
     return _aulas;
 }
 
 async function salvarAulas() {
-    const csv = serializeCsv(AULAS_HEADERS, _aulas);
-    await ghWriteFile('aulas.csv', csv, 'Atualização de aulas');
+    await ghWriteFile('aulas.csv', _aulas, 'Atualização de aulas');
 }
 
 function gerarCodigoDia() {
@@ -282,24 +278,22 @@ async function gerarCalendarioAuto() {
     if (tStatus) { tStatus.disabled = true; tStatus.textContent = 'Gerando...'; }
 
     const datas = gerarTercas(cfg.cursoInicio, 24);
-    // não duplicar datas já existentes
     const existentes = new Set(_aulas.map(a => a.data));
-    let adicionadas = 0;
+    const novas = [];
     for (const d of datas) {
         if (!existentes.has(d)) {
             const id = genId();
             const codigo = gerarCodigoDia();
-            _aulas.push({
-                id, data: d, hora_inicio: '19:30', hora_fim: '21:00',
-                modulo_id: '', codigo_dia: codigo,
-                link_checkin: getLinkCheckin(id, codigo)
-            });
-            adicionadas++;
+            novas.push({ id, data: d, hora_inicio: '19:30', hora_fim: '21:00', modulo_id: '', codigo_dia: codigo, link_checkin: getLinkCheckin(id, codigo) });
         }
     }
     try {
-        await salvarAulas();
-        toast(`${adicionadas} aulas geradas! 🎉`, 'success');
+        // Insere em lote: cada nova aula individualmente (ou bulk)
+        for (const nova of novas) {
+            await ghAppendCsvLine('aulas.csv', nova);
+            _aulas.push(nova);
+        }
+        toast(`${novas.length} aulas geradas! 🎉`, 'success');
         renderAulas();
     } catch (e) {
         toast('Erro: ' + e.message, 'error');
@@ -325,9 +319,11 @@ function aulaEditar(id) {
 
 async function aulaExcluir(id) {
     if (!confirm('Excluir esta aula?')) return;
-    _aulas = _aulas.filter(a => a.id !== id);
-    try { await salvarAulas(); toast('Aula excluída.', 'success'); renderAulas(); }
-    catch (e) { toast('Erro: ' + e.message, 'error'); }
+    try {
+        await sbDelete('aulas.csv', id);
+        _aulas = _aulas.filter(a => a.id !== id);
+        toast('Aula excluída.', 'success'); renderAulas();
+    } catch (e) { toast('Erro: ' + e.message, 'error'); }
 }
 
 function aulaNovo() {
@@ -359,21 +355,23 @@ async function aulaSalvarForm(e) {
         if (_aulasEditId) {
             const idx = _aulas.findIndex(a => a.id === _aulasEditId);
             if (idx >= 0) {
-            if (idx >= 0) {
-                var item = _aulas[idx];
-                item.data = f.data.value;
-                item.hora_inicio = f.hora_inicio.value;
-                item.hora_fim = f.hora_fim.value;
-                item.modulo_id = modulo_id;
-                item.link_checkin = getLinkCheckin(item.id, item.codigo_dia);
-            }
+                const dados = {
+                    data: f.data.value,
+                    hora_inicio: f.hora_inicio.value,
+                    hora_fim: f.hora_fim.value,
+                    modulo_id,
+                    link_checkin: getLinkCheckin(_aulas[idx].id, _aulas[idx].codigo_dia)
+                };
+                await sbUpdate('aulas.csv', _aulasEditId, dados);
+                Object.assign(_aulas[idx], dados);
             }
         } else {
             const id = genId();
             const codigo = gerarCodigoDia();
-            _aulas.push({ id, data: f.data.value, hora_inicio: f.hora_inicio.value, hora_fim: f.hora_fim.value, modulo_id, codigo_dia: codigo, link_checkin: getLinkCheckin(id, codigo) });
+            const nova = { id, data: f.data.value, hora_inicio: f.hora_inicio.value, hora_fim: f.hora_fim.value, modulo_id, codigo_dia: codigo, link_checkin: getLinkCheckin(id, codigo) };
+            await ghAppendCsvLine('aulas.csv', nova);
+            _aulas.push(nova);
         }
-        await salvarAulas();
         toast('Aula salva!', 'success');
         document.getElementById('modal-aula').classList.remove('open');
         renderAulas();

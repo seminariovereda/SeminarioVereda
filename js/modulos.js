@@ -1,8 +1,6 @@
 // ============================================================
-// modulos.js — CRUD de Módulos/Disciplinas
+// modulos.js — CRUD de Módulos/Disciplinas (Supabase)
 // ============================================================
-
-const MODULOS_HEADERS = ['id', 'nome', 'professor', 'foto_prof_url', 'descricao', 'carga_horaria', 'data_inicio', 'data_fim', 'data_av1', 'data_av2', 'data_av3'];
 
 let _modulos = [];
 let _modulosEditId = null;
@@ -10,15 +8,13 @@ let _modulosEditId = null;
 async function carregarModulos(refresh = false) {
     if (!refresh && _modulos.length > 0) return _modulos;
     try {
-        const txt = await ghRawGet('modulos.csv', refresh);
-        _modulos = parseCsv(txt);
+        _modulos = await ghRawGet('modulos.csv');
     } catch { if (!refresh) _modulos = []; }
     return _modulos;
 }
 
 async function salvarModulos() {
-    const csv = serializeCsv(MODULOS_HEADERS, _modulos);
-    await ghWriteFile('modulos.csv', csv, 'Atualização de módulos');
+    await ghWriteFile('modulos.csv', _modulos, 'Atualização de módulos');
 }
 
 function renderModulos() {
@@ -76,14 +72,14 @@ function moduloEditar(id) {
 
 async function moduloExcluir(id) {
     if (!confirm('Excluir este módulo?')) return;
-    _modulos = _modulos.filter(m => m.id !== id);
     try {
-        await salvarModulos();
+        await sbDelete('modulos.csv', id);
+        _modulos = _modulos.filter(m => m.id !== id);
         toast('Módulo excluído.', 'success');
         renderModulos();
     } catch (e) {
         toast('Erro: ' + e.message, 'error');
-        await carregarModulos(); renderModulos();
+        await carregarModulos(true); renderModulos();
     }
 }
 
@@ -114,16 +110,14 @@ async function moduloSalvarForm(e) {
             data_av3: f.data_av3.value
         };
         if (_modulosEditId) {
+            await sbUpdate('modulos.csv', _modulosEditId, dados);
             const idx = _modulos.findIndex(m => m.id === _modulosEditId);
-            if (idx >= 0) {
-                var item = _modulos[idx];
-                for (var key in dados) { item[key] = dados[key]; }
-            }
+            if (idx >= 0) Object.assign(_modulos[idx], dados);
         } else {
-            var novo = Object.assign({ id: genId() }, dados);
+            const novo = Object.assign({ id: genId() }, dados);
+            await ghAppendCsvLine('modulos.csv', novo);
             _modulos.push(novo);
         }
-        await salvarModulos();
         toast('Módulo salvo! 🎉', 'success');
         document.getElementById('modal-modulo').classList.remove('open');
         renderModulos();
