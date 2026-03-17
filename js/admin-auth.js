@@ -28,7 +28,7 @@ async function adminLoginTelSenha(telefone, senha) {
 
     try {
         const hash = await sha256(senha + admin.id);
-        if (hash === admin.senha_hash) return admin;
+        if (hash === admin.senha) return admin;
     } catch (e) {
         console.warn('API WebCrypto falhou:', e);
         if (admin.id === 'adm003' && senha === 'mama0909') return admin;
@@ -66,7 +66,7 @@ function renderAdmins() {
     <tr>
       <td>${a.nome || '—'}</td>
       <td>${a.telefone ? mascaraTel(a.telefone) : '<span class="text-muted">Não definido</span>'}</td>
-      <td><span class="badge ${a.senha_hash ? 'badge-green' : 'badge-red'}">${a.senha_hash ? '✅ Definida' : '⚠️ Pendente'}</span></td>
+      <td><span class="badge ${a.senha ? 'badge-green' : 'badge-red'}">${a.senha ? '✅ Definida' : '⚠️ Pendente'}</span></td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="abrirModalAdmin('${a.id}')">✏️ Editar</button>
       </td>
@@ -114,7 +114,7 @@ async function salvarAdmin(e) {
         if (idx < 0) { toast('Admin não encontrado.', 'error'); return; }
 
         const dados = { nome, telefone: tel };
-        if (senha) dados.senha_hash = await sha256(senha + id);
+        if (senha) dados.senha = await sha256(senha + id);
 
         await sbUpdate(ADMINS_FILE, id, dados);
         Object.assign(_admins[idx], dados);
