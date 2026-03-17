@@ -628,7 +628,7 @@ async function aulaNotificarPresentes(aulaId) {
     if (falhas === 0) {
         toast(`✅ Notificações enviadas com sucesso para ${sucessos} alunos!`, 'success');
     } else {
-        toast(`Enviadas para ${sucessos}. Houve falha em ${falhas}.`, 'warn');
+        toast(`Enviadas: ${sucessos}. Falhas: ${falhas}. Verifique os detalhes no console do navegador se o erro persistir.`, 'warn');
     }
 }
 
@@ -707,8 +707,9 @@ async function enviarEmailMassaForm(e) {
             toast(`🚀 Sucesso: ${data.message || 'E-mails enviados!'}`, 'success');
             document.getElementById('modal-email-massa').classList.remove('open');
         } else {
-            toast('Erro no servidor ao enviar.', 'error');
-            console.error(data);
+            const msg = data.error || 'Erro desconhecido';
+            toast('Erro ao enviar: ' + msg, 'error');
+            console.error('Erro no envio em massa:', data);
         }
     } catch (err) {
         toast('Falha de conexão: ' + err.message, 'error');

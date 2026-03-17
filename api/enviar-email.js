@@ -7,22 +7,31 @@ module.exports = async function handler(req, res) {
 
     try {
         const { para, assunto, mensagemhtml } = req.body;
-        const GMAIL_USER = process.env.GMAIL_USER || 'seminariovereda@gmail.com';
-        const GMAIL_PASS = process.env.GMAIL_PASS || 'ekdwgpquunmwcfao';
+        
+        // Gmail App Passwords devem ser limpos de espaços
+        const GMAIL_USER = (process.env.GMAIL_USER || 'seminariovereda@gmail.com').trim();
+        const GMAIL_PASS = (process.env.GMAIL_PASS || 'ekdwgpquunmwcfao').replace(/\s/g, '');
 
+        if (!para || !assunto) {
+            return res.status(400).json({ success: false, error: 'Campos "para" e "assunto" são obrigatórios.' });
+        }
+
+        // Configuração mais explícita para o Gmail em ambiente serverless
         const transporter = nodemailer.createTransport({
-            service: 'gmail',
+            host: 'smtp.gmail.com',
+            port: 465,
+            secure: true, // Use SSL
             auth: {
                 user: GMAIL_USER,
-                pass: GMAIL_PASS.replace(/\s/g, '')
+                pass: GMAIL_PASS
             }
         });
 
         const listaEmails = Array.isArray(para) ? para : [para];
+        
         const mailOptions = {
             from: `"Seminário Vereda" <${GMAIL_USER}>`,
-            to: listaEmails.length === 1 ? listaEmails[0] : GMAIL_USER,
-            bcc: listaEmails.length > 1 ? listaEmails : [],
+            to: listaEmails.join(','), // Envia diretamente para a lista se for pequena ou individual
             subject: assunto,
             html: mensagemhtml
         };
@@ -36,10 +45,11 @@ module.exports = async function handler(req, res) {
         });
 
     } catch (error) {
-        console.error('Erro no envio:', error);
+        console.error('Erro detalhado no envio:', error);
         return res.status(500).json({ 
             success: false, 
-            error: error.message
+            error: error.message,
+            stack: process.env.NODE_ENV === 'development' ? error.stack : undefined 
         });
     }
-}
+};
