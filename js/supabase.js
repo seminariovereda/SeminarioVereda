@@ -188,3 +188,53 @@ function ghClearCache(_path) {}
 function getToken() { return SUPABASE_KEY; }
 function saveToken(_t) {}
 function isConfigured() { return true; } // Supabase é sempre configurado
+
+/**
+ * Faz upload de um arquivo para o Storage (bucket 'imagens')
+ * Retorna a URL pública gerada.
+ */
+async function sbUploadImage(file) {
+    // Para simplificar e evitar conflitos de nomes, geramos um nome único baseado na data e ramdom
+    const ext = file.name.split('.').pop() || 'png';
+    const filename = `foto_${Date.now()}_${Math.floor(Math.random() * 1000)}.${ext}`;
+    
+    // Tenta fazer o upload pro bucket público "imagens"
+    const uploadUrl = `${SUPABASE_URL}/storage/v1/object/imagens/${filename}`;
+    
+    const res = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': file.type || 'application/octet-stream',
+            // Desabilita aspas pois é um fetch de binário cru com cabeçalho de proxy
+        },
+        body: file
+    });
+    
+    if (!res.ok) {
+        const e = await res.text();
+        throw new Error(`Supabase UPLOAD falhou: ${res.status} ${e}`);
+    }
+    
+    // Devolve a URL pública da imagem carregada
+    return `${SUPABASE_URL}/storage/v1/object/public/imagens/${filename}`;
+}
+
+/**
+ * Helper para input de upload rápido nos formulários
+ */
+async function sbUploadFotoInput(inputEl, hiddenInputId) {
+    if (!inputEl.files || inputEl.files.length === 0) return;
+    const file = inputEl.files[0];
+    const preview = document.getElementById(hiddenInputId + '_preview');
+    if (preview) preview.innerHTML = '⏳ Enviando foto... aguarde.';
+    try {
+        const url = await sbUploadImage(file);
+        document.getElementById(hiddenInputId).value = url;
+        if (preview) preview.innerHTML = `✅ Foto carregada com sucesso! <a href="${url}" target="_blank">Ver</a>`;
+    } catch (e) {
+        if (preview) preview.innerHTML = `❌ Erro no envio: ${e.message}`;
+        inputEl.value = '';
+    }
+}

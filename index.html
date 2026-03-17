@@ -356,8 +356,12 @@
                     <div class="form-group"><label>E-mail (opcional)</label><input name="email" type="email"
                             placeholder="aluno@email.com"></div>
                     <div class="form-group"><label>Bairro</label><input name="bairro" placeholder="Bairro"></div>
-                    <div class="form-group"><label>URL da Foto (opcional)</label><input name="foto_url" type="url"
-                            placeholder="https://..."></div>
+                    <div class="form-group">
+                        <label>Foto do Aluno</label>
+                        <input type="file" accept="image/*" onchange="sbUploadFotoInput(this, 'foto_url_aluno')">
+                        <input name="foto_url" id="foto_url_aluno" type="hidden">
+                        <div id="foto_url_aluno_preview" class="text-xs text-muted" style="margin-top:4px"></div>
+                    </div>
                     <div class="form-group"><label>Senha de Acesso</label><input name="senha" type="password"
                             placeholder="Deixe vazio para manter a mesma"></div>
                     <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">Salvar Aluno</button>
@@ -380,8 +384,12 @@
                         <div class="form-group"><label>Carga horária (h)</label><input name="carga_horaria"
                                 type="number" placeholder="40"></div>
                     </div>
-                    <div class="form-group"><label>Foto do professor (URL)</label><input name="foto_prof_url" type="url"
-                            placeholder="https://..."></div>
+                    <div class="form-group">
+                        <label>Foto do professor</label>
+                        <input type="file" accept="image/*" onchange="sbUploadFotoInput(this, 'foto_url_prof')">
+                        <input name="foto_prof_url" id="foto_url_prof" type="hidden">
+                        <div id="foto_url_prof_preview" class="text-xs text-muted" style="margin-top:4px"></div>
+                    </div>
                     <div class="form-group"><label>Descrição / Ementa</label><textarea name="descricao" rows="3"
                             placeholder="Conteúdo do módulo..."></textarea></div>
                     <div class="form-row">
