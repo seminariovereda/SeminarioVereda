@@ -6,7 +6,7 @@ module.exports = async function handler(req, res) {
     }
 
     // Gmail App Passwords devem ser limpos de espaços
-    const GMAIL_USER = (process.env.GMAIL_USER || 'andreborgesrio@gmail.com').trim();
+    const GMAIL_USER = (process.env.GMAIL_USER || 'seminariovereda@gmail.com').trim();
     const GMAIL_PASS = (process.env.GMAIL_PASS || 'vaffclffvtrgbwoq').replace(/\s/g, '');
 
     try {
