@@ -586,6 +586,7 @@ async function aulaNotificarPresentes(aulaId) {
 
     const mod = _modulos.find(m => m.id === a.modulo_id);
     const modNome = mod ? mod.nome : 'Sem disciplina';
+    const profNome = mod ? mod.professor : 'Não informado';
     const dataFmt = fmtDate(a.data);
     const assunto = `Confirmação de Presença - Aula ${dataFmt} (${modNome})`;
     
@@ -599,6 +600,7 @@ async function aulaNotificarPresentes(aulaId) {
             <h2 style="color: #1a1040; margin-top: 0;">Presença Confirmada!</h2>
             <p>Este e-mail confirma a presença na aula do dia <strong>${dataFmt}</strong>.</p>
             <p><strong>Módulo:</strong> ${modNome}</p>
+            <p><strong>Professor:</strong> ${profNome}</p>
             <hr>
             <p><strong>Alunos notificados neste envio:</strong></p>
             <ul>${listaHtml}</ul>
