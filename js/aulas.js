@@ -618,7 +618,15 @@ async function aulaNotificarPresentes(aulaId) {
                     mensagemhtml: mensagemHTML
                 })
             });
-            const result = await response.json();
+            let result;
+            const resText = await response.text();
+            try {
+                result = JSON.parse(resText);
+            } catch (jsonErr) {
+                console.error('Resposta do servidor não é JSON:', resText);
+                throw new Error('Servidor retornou erro inesperado (HTML).');
+            }
+
             if (response.ok && result.success) {
                 sucessos++;
             } else {
@@ -627,7 +635,7 @@ async function aulaNotificarPresentes(aulaId) {
             }
         } catch(e) {
             falhas++;
-            console.error('Erro de conexão ao enviar para ' + al.email, e);
+            console.error('Erro ao enviar para ' + al.email, e);
         }
     }
 

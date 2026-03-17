@@ -16,11 +16,9 @@ module.exports = async function handler(req, res) {
             return res.status(400).json({ success: false, error: 'Campos "para" e "assunto" são obrigatórios.' });
         }
 
-        // Configuração mais explícita para o Gmail em ambiente serverless
+        // Configuração para o Gmail
         const transporter = nodemailer.createTransport({
-            host: 'smtp.gmail.com',
-            port: 465,
-            secure: true, // Use SSL
+            service: 'gmail',
             auth: {
                 user: GMAIL_USER,
                 pass: GMAIL_PASS
@@ -31,7 +29,7 @@ module.exports = async function handler(req, res) {
         
         const mailOptions = {
             from: `"Seminário Vereda" <${GMAIL_USER}>`,
-            to: listaEmails.join(','), // Envia diretamente para a lista se for pequena ou individual
+            to: listaEmails.join(','),
             subject: assunto,
             html: mensagemhtml
         };
@@ -48,8 +46,7 @@ module.exports = async function handler(req, res) {
         console.error('Erro detalhado no envio:', error);
         return res.status(500).json({ 
             success: false, 
-            error: error.message,
-            debug_info: `Tentando usar user: ${GMAIL_USER.substring(0, 4)}...`
+            error: error.message
         });
     }
 };
