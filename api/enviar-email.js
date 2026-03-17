@@ -5,13 +5,13 @@ module.exports = async function handler(req, res) {
         return res.status(405).json({ error: 'Método não permitido.' });
     }
 
+    // Gmail App Passwords devem ser limpos de espaços
+    const GMAIL_USER = (process.env.GMAIL_USER || 'andreborgesrio@gmail.com').trim();
+    const GMAIL_PASS = (process.env.GMAIL_PASS || 'tolsxvmgjtbdobdj').replace(/\s/g, '');
+
     try {
         const { para, assunto, mensagemhtml } = req.body;
         
-        // Gmail App Passwords devem ser limpos de espaços
-        const GMAIL_USER = (process.env.GMAIL_USER || 'andreborgesrio@gmail.com').trim();
-        const GMAIL_PASS = (process.env.GMAIL_PASS || 'tolsxvmgjtbdobdj').replace(/\s/g, '');
-
         if (!para || !assunto) {
             return res.status(400).json({ success: false, error: 'Campos "para" e "assunto" são obrigatórios.' });
         }
