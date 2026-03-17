@@ -71,10 +71,20 @@ async function verificarAluno(modo) {
 
   try {
     const alunos = await ghRawGet('alunos.csv');
-    const aluno = alunos.find(a =>
-      (a.email && a.email.toLowerCase() === ident) ||
-      (a.telefone && a.telefone.replace(/\D/g, '') === ident.replace(/\D/g, ''))
-    );
+    const identClean = ident.replace(/\D/g, '');
+    
+    console.log('Tentativa de login:', { ident, identClean });
+
+    const aluno = alunos.find(a => {
+      const emailMatch = a.email && a.email.toLowerCase().trim() === ident;
+      const telDB = (a.telefone || '').replace(/\D/g, '');
+      const telMatch = telDB && telDB === identClean;
+      
+      if (emailMatch || telMatch) {
+          console.log('Aluno encontrado:', a.nome, { telDB, telMatch, emailMatch });
+      }
+      return emailMatch || telMatch;
+    });
     if (!aluno) {
       document.getElementById('portal-content').innerHTML = `
         <div class="text-center">
