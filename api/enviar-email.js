@@ -16,12 +16,17 @@ module.exports = async function handler(req, res) {
             return res.status(400).json({ success: false, error: 'Campos "para" e "assunto" são obrigatórios.' });
         }
 
-        // Configuração para o Gmail
+        // Configuração para o Gmail via Porta 587
         const transporter = nodemailer.createTransport({
-            service: 'gmail',
+            host: 'smtp.gmail.com',
+            port: 587,
+            secure: false, // Use TLS (true para 465, false para 587)
             auth: {
                 user: GMAIL_USER,
                 pass: GMAIL_PASS
+            },
+            tls: {
+                rejectUnauthorized: false // Ignora erros de certificado em ambientes de nuvem
             }
         });
 
