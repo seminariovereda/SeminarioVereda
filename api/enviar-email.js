@@ -34,9 +34,10 @@ module.exports = async function handler(req, res) {
         
         const mailOptions = {
             from: `"Seminário Vereda" <${GMAIL_USER}>`,
-            // Se for mais de um, o "Para" é o próprio remetente e os outros vão em cópia oculta (BCC)
-            to: listaEmails.length === 1 ? listaEmails[0] : GMAIL_USER,
-            bcc: listaEmails.length > 1 ? listaEmails.join(',') : '',
+            // Enviamos o e-mail para nós mesmos (para registro no Outlook/Gmail)
+            to: GMAIL_USER,
+            // Todos os alunos recebem como cópia oculta
+            bcc: listaEmails.join(','),
             subject: assunto,
             html: mensagemhtml
         };
