@@ -182,7 +182,14 @@ async function renderFrequenciaAluno(aluno) {
     if (minhas.find(p => p.data_aula === a.data)) porMod[mid].pres++;
   });
 
-  wrap.innerHTML = `
+    wrap.innerHTML = `
+    ${aluno.senha === 'senha123' ? `
+      <div style="background:var(--warning-soft);color:var(--warning);padding:12px;border-radius:var(--radius);margin-bottom:20px;text-align:center;font-size:0.85rem;border:1px solid var(--warning)">
+        ⚠️ <strong>Segurança:</strong> Você está usando uma senha padrão. <br>
+        <a href="javascript:void(0)" onclick="abrirEdicaoPerfilAluno()" style="color:var(--warning);font-weight:700">Clique aqui para alterar sua senha</a>.
+      </div>
+    ` : ''}
+
     <div style="text-align:center;margin-bottom:20px">
       <div style="margin-bottom:12px;display:flex;justify-content:center">
         ${aluno.foto_url
