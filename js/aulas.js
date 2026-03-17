@@ -613,15 +613,21 @@ async function aulaNotificarPresentes(aulaId) {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    para: [al.email.trim()], // Manda array apenas com o aluno da vez
+                    para: [al.email.trim()],
                     assunto: assunto,
                     mensagemhtml: mensagemHTML
                 })
             });
-            if (response.ok) sucessos++;
-            else falhas++;
+            const result = await response.json();
+            if (response.ok && result.success) {
+                sucessos++;
+            } else {
+                falhas++;
+                console.error('Falha no envio para ' + al.email, result);
+            }
         } catch(e) {
             falhas++;
+            console.error('Erro de conexão ao enviar para ' + al.email, e);
         }
     }
 
