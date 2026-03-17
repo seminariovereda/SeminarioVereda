@@ -29,24 +29,29 @@ module.exports = async function handler(req, res) {
         
         const mailOptions = {
             from: `"Seminário Vereda" <${GMAIL_USER}>`,
-            to: listaEmails.join(','),
+            // Se for mais de um, o "Para" é o próprio remetente e os outros vão em cópia oculta (BCC)
+            to: listaEmails.length === 1 ? listaEmails[0] : GMAIL_USER,
+            bcc: listaEmails.length > 1 ? listaEmails.join(',') : '',
             subject: assunto,
             html: mensagemhtml
         };
 
+        console.log(`Tentando enviar e-mail via ${GMAIL_USER} para ${listaEmails.length} destinatários.`);
         const info = await transporter.sendMail(mailOptions);
         
         return res.status(200).json({
             success: true,
-            message: 'Enviado com sucesso!',
+            message: `Enviado com sucesso para ${listaEmails.length} endereço(s)!`,
             messageId: info.messageId
         });
 
     } catch (error) {
-        console.error('Erro detalhado no envio:', error);
+        console.error('ERRO SMTP:', error);
         return res.status(500).json({ 
             success: false, 
-            error: error.message
+            error: error.message,
+            code: error.code,
+            command: error.command
         });
     }
 };
