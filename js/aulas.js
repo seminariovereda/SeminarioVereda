@@ -149,7 +149,8 @@ function renderAulas() {
 
 // ---- Funções de Apoio ----
 
-function aulaVerPresentes(aulaId) {
+async function aulaVerPresentes(aulaId) {
+    await carregarAlunos(true);
     const a = _aulas.find(x => x.id === aulaId);
     if (!a) return;
 
@@ -383,6 +384,7 @@ async function aulaSalvarForm(e) {
     } finally { btn.disabled = false; }
 }
 async function aulaImprimirAssinaturas(aulaId) {
+    await carregarAlunos(true);
     const a = _aulas.find(x => x.id === aulaId);
     if (!a) return;
     const mod = _modulos.find(m => m.id === a.modulo_id) || { nome: 'Sem módulo', professor: '-' };
@@ -473,6 +475,7 @@ async function aulaImprimirAssinaturas(aulaId) {
 }
 
 async function aulaImprimirPresentes(aulaId) {
+    await carregarAlunos(true);
     const a = _aulas.find(x => x.id === aulaId);
     if (!a) return;
     const mod = _modulos.find(m => m.id === a.modulo_id) || { nome: 'Sem módulo', professor: '-' };

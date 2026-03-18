@@ -493,7 +493,8 @@ function abrirQuestionarioAluno(qId) {
     `;
 
     // Injetar estilos CSS específicos para as questões
-    const style = document.createElement('style');
+    const style = document.getElementById('q-portal-styles') || document.createElement('style');
+    style.id = 'q-portal-styles';
     style.innerHTML = `
         .q-label-option { display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; background:rgba(255,255,255,0.02); transition: all 0.2s; }
         .q-label-option:hover { background:rgba(255,255,255,0.06); }
@@ -509,7 +510,37 @@ function abrirQuestionarioAluno(qId) {
             .q-num { width: 32px; height: 32px; font-size: 1rem; }
         }
     `;
-    document.head.appendChild(style);
+    if (!style.parentNode) document.head.appendChild(style);
+
+    // Restaurar progresso se existir
+    const saved = sessionStorage.getItem(`sv_q_prog_${_alunoPortal.id}_${qId}`);
+    if (saved) {
+      try {
+        const respMap = JSON.parse(saved);
+        const form = document.getElementById('form-aluno-resposta');
+        Object.keys(respMap).forEach(key => {
+          const el = form.elements[key];
+          if (!el) return;
+          if (el.type === 'radio') {
+            const rad = Array.from(form.querySelectorAll(`input[name="${key}"]`)).find(r => r.value === respMap[key]);
+            if (rad) rad.checked = true;
+          } else {
+            el.value = respMap[key];
+          }
+        });
+      } catch(e) {}
+    }
+
+    // Monitorar inputs para salvar progresso
+    const form = document.getElementById('form-aluno-resposta');
+    form.addEventListener('input', () => {
+      const data = new FormData(form);
+      const respMap = {};
+      for (let [key, value] of data.entries()) {
+        respMap[key] = value;
+      }
+      sessionStorage.setItem(`sv_q_prog_${_alunoPortal.id}_${qId}`, JSON.stringify(respMap));
+    });
 
     window.scrollTo(0, 0);
 }
@@ -533,11 +564,20 @@ async function enviarRespostaAluno(e, qId) {
         
         // 1. PRIMEIRO coleta todas as respostas no respMap
         if (t === 'associacao') {
-             (quest.col_a || []).forEach((_, ai) => respMap[`${quest.id}_${ai}`] = form.get(`q_${quest.id}_${ai}`));
+             (quest.col_a || []).forEach((_, ai) => {
+                 const name = `q_${quest.id}_${ai}`;
+                 respMap[name] = form.get(name);
+             });
         } else if (t === 'completamento') {
-             (quest.opcoes || []).forEach((_, gi) => respMap[`${quest.id}_${gi}`] = form.get(`q_${quest.id}_${gi}`));
+             (quest.opcoes || []).forEach((_, gi) => {
+                 const name = `q_${quest.id}_${gi}`;
+                 respMap[name] = form.get(name);
+             });
         } else if (t === 'ordenacao') {
-             (quest.itens_ordem || []).forEach((_, ii) => respMap[`${quest.id}_${ii}`] = form.get(`q_${quest.id}_${ii}`));
+             (quest.itens_ordem || []).forEach((_, ii) => {
+                 const name = `q_${quest.id}_${ii}`;
+                 respMap[name] = form.get(name);
+             });
         } else {
              respMap[quest.id] = form.get(`q_${quest.id}`);
         }
@@ -567,6 +607,9 @@ async function enviarRespostaAluno(e, qId) {
 
     _respostas.push(novaResp);
     await ghAppendCsvLine('respostas.csv', novaResp);
+
+    // Limpar progresso salvo
+    sessionStorage.removeItem(`sv_q_prog_${_alunoPortal.id}_${qId}`);
 
     if (precisaCorrecaoManual) {
         alert(`Trabalho enviado com sucesso!\nComo há questões discursivas, o professor irá corrigir e atribuir a nota final em breve.`);

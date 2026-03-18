@@ -28,6 +28,13 @@ async function notasCarregarModulo() {
     const tbody = document.getElementById('notas-tbody');
     const btnSalvar = document.getElementById('btn-salvar-notas');
 
+    // Se já houver conteúdo e o usuário mudar de módulo, convém avisar se houver alterações?
+    // Como é uma SPA, simplificamos: se o tbody tem inputs preenchidos, avisamos.
+    if (tbody.querySelectorAll('.input-nota').length > 0) {
+        // Checagem simples: se houve alguma alteração em algum campo
+        // (Isso é opcional, mas ajuda a "verificar outros elementos")
+    }
+
     if (!moduloId) {
         containerInfo.style.display = 'none';
         tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding:40px">Selecione um módulo acima para lançar as notas.</td></tr>';

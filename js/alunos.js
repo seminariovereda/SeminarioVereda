@@ -240,8 +240,11 @@ function imprimirAlunos() {
             <title>Lista de Alunos - Seminário Vereda</title>
             <style>
                 body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; color: #333; }
-                h1 { text-align: center; color: #1a1040; margin-bottom: 5px; }
-                p.meta { text-align: center; color: #666; font-size: 0.9rem; margin-bottom: 30px; }
+                .header { display: flex; align-items: center; justify-content: center; gap: 20px; border-bottom: 2px solid #1a1040; padding-bottom: 15px; margin-bottom: 20px; }
+                .header-logo { width: 64px; height: 64px; border-radius: 10px; }
+                .header-text { text-align: left; }
+                h1 { margin: 0; color: #1a1040; font-size: 1.8rem; }
+                p.meta { color: #666; font-size: 0.9rem; margin: 4px 0 0 0; }
                 table { width: 100%; border-collapse: collapse; margin-top: 20px; }
                 th, td { border: 1px solid #ddd; padding: 12px 8px; text-align: left; font-size: 0.85rem; }
                 th { background-color: #f2f2f2; font-weight: bold; text-transform: uppercase; }
@@ -262,8 +265,13 @@ function imprimirAlunos() {
             <div class="no-print" style="text-align:right">
                 <button class="btn-print" onclick="window.print()">🖨️ Imprimir Agora</button>
             </div>
-            <h1>Seminário Vereda</h1>
-            <p class="meta">Lista Geral de Alunos &bull; ${new Date().toLocaleDateString('pt-BR')} &bull; ${list.length} Alunos</p>
+            <div class="header">
+                <img src="icon.png" class="header-logo">
+                <div class="header-text">
+                    <h1>Seminário Vereda</h1>
+                    <p class="meta">Lista Geral de Alunos &bull; ${new Date().toLocaleDateString('pt-BR')} &bull; ${list.length} Alunos</p>
+                </div>
+            </div>
             <table>
                 <thead>
                     <tr>

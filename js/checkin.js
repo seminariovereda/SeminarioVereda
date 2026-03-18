@@ -25,7 +25,12 @@ async function initPortalAluno() {
 }
 
 // ---- Tela de identificação ----
-function renderPortalIdent(modo) {
+function renderPortalIdent(modo, valorIdent = '') {
+  // Se não foi passado valorIdent, tenta pegar o que estava digitado antes
+  if (!valorIdent) {
+    valorIdent = sessionStorage.getItem('sv_portal_last_ident') || '';
+  }
+
   const wrap = document.getElementById('portal-content');
   const titulos = {
     checkin: '📋 Confirmar Presença',
@@ -41,8 +46,11 @@ function renderPortalIdent(modo) {
     <div id="portal-step1">
       <div class="form-group">
         <label>E-mail ou Telefone</label>
-        <input type="text" id="portal-ident" placeholder="seu@email.com ou 219..." autofocus>
+        <input type="text" id="portal-ident" value="${valorIdent}" 
+            oninput="sessionStorage.setItem('sv_portal_last_ident', this.value)"
+            placeholder="seu@email.com ou 219..." autofocus>
       </div>
+      <div id="portal-error" style="color:var(--danger);font-size:0.85rem;margin-bottom:12px;display:none;text-align:center"></div>
       <button class="btn-confirm" onclick="verificarAluno('${modo}')">Continuar →</button>
     </div>
     <div id="portal-step2" style="display:none;">
@@ -54,9 +62,16 @@ function renderPortalIdent(modo) {
         </div>
       </div>
       <button class="btn-confirm" id="btn-portal-acessar" onclick="acessarPortal('${modo}')">Acessar →</button>
-      <button class="btn btn-outline w-full" style="margin-top:12px" onclick="renderPortalIdent('${modo}')">← Voltar</button>
+      <button class="btn btn-outline w-full" style="margin-top:12px" onclick="voltarParaStep1()">← Voltar</button>
     </div>
   `;
+}
+
+function voltarParaStep1() {
+    document.getElementById('portal-step2').style.display = 'none';
+    document.getElementById('portal-step1').style.display = 'block';
+    document.getElementById('portal-subtitle').textContent = 'Informe seu e-mail ou telefone cadastrado';
+    document.getElementById('portal-ident').focus();
 }
 
 let _alunoTemp = null; // para guardar o aluno entre passos
@@ -86,17 +101,19 @@ async function verificarAluno(modo) {
       return emailMatch || telMatch;
     });
     if (!aluno) {
-      document.getElementById('portal-content').innerHTML = `
-        <div class="text-center">
-          <div style="font-size:2.5rem;margin-bottom:12px">😕</div>
-          <div style="color:var(--danger);font-weight:600">Cadastro não encontrado</div>
-          <p class="text-muted text-sm" style="margin-top:8px">Verifique se digitou corretamente ou peça ao responsável para conferir seu cadastro.</p>
-          <button class="btn btn-outline" style="margin-top:16px" onclick="renderPortalIdent('${modo}')">← Tentar novamente</button>
-        </div>`;
+      const elErr = document.getElementById('portal-error');
+      if (elErr) {
+          elErr.innerHTML = `⚠️ Cadastro não encontrado. Verifique os dados.`;
+          elErr.style.display = 'block';
+      }
+      if (btn) { btn.disabled = false; btn.textContent = 'Continuar →'; }
       return;
     }
     
     _alunoTemp = aluno;
+    const elErr = document.getElementById('portal-error');
+    if (elErr) elErr.style.display = 'none';
+    
     document.getElementById('portal-step1').style.display = 'none';
     document.getElementById('portal-step2').style.display = 'block';
     
