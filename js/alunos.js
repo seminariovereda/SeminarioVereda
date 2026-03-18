@@ -140,6 +140,8 @@ function alunoEditar(id) {
     f.bairro.value = a.bairro || '';
     f.foto_url.value = a.foto_url || '';
     f.valor_mensalidade.value = a.valor_mensalidade || '';
+    f.is_bolsista.checked = (a.is_bolsista === 'true' || a.is_bolsista === true);
+    f.bolsa_porcentagem.value = a.bolsa_porcentagem || '0';
     
     // Atualiza preview
     const preview = document.getElementById('foto_url_aluno_preview');
@@ -199,6 +201,8 @@ async function alunoSalvarForm(e) {
                     bairro: f.bairro.value.trim(),
                     foto_url: f.foto_url.value.trim(),
                     valor_mensalidade: f.valor_mensalidade.value.trim(),
+                    is_bolsista: String(f.is_bolsista.checked),
+                    bolsa_porcentagem: f.bolsa_porcentagem.value.trim() || '0'
                 };
                 if (novaSenha) dados.senha = novaSenha;
                 await sbUpdate('alunos.csv', _alunosEditId, dados);
@@ -215,6 +219,8 @@ async function alunoSalvarForm(e) {
                 bairro: f.bairro.value.trim(),
                 foto_url: f.foto_url.value.trim(),
                 valor_mensalidade: f.valor_mensalidade.value.trim(),
+                is_bolsista: String(f.is_bolsista.checked),
+                bolsa_porcentagem: f.bolsa_porcentagem.value.trim() || '0',
                 data_cadastro: new Date().toISOString().slice(0, 10),
             };
             if (s) novoAluno.senha = s;

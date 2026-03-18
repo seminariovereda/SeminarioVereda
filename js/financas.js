@@ -63,12 +63,24 @@ function finRenderCards(mesRef) {
     
     let arrecadado = 0;
     pagosMes.forEach(p => {
-        arrecadado += parseFloat(p.valor || baseVal);
+        const val = (p.valor !== undefined && p.valor !== '' && p.valor !== null) ? parseFloat(p.valor) : baseVal;
+        arrecadado += val;
     });
 
     let esperado = 0;
     alunos.forEach(a => {
-        esperado += parseFloat(a.valor_mensalidade || baseVal);
+        let val;
+        if (a.valor_mensalidade !== undefined && a.valor_mensalidade !== '' && a.valor_mensalidade !== null) {
+            val = parseFloat(a.valor_mensalidade);
+        } else {
+            val = baseVal;
+            // Aplica bolsa se for bolsista e não tiver valor fixo manual
+            if (a.is_bolsista === 'true' || a.is_bolsista === true) {
+                const perc = parseFloat(a.bolsa_porcentagem || '0');
+                val = val * (1 - (perc / 100));
+            }
+        }
+        esperado += val;
     });
 
     const pagosCount = pagosMes.length;
@@ -181,9 +193,16 @@ function finRenderTabela(mesRef) {
     tbody.innerHTML = alunos.map(a => {
         const pag = _pagamentos.find(p => p.aluno_id === a.id && p.mes_ref === mesRef);
         const pago = !!pag;
-        const dataFmt = pago ? fmtDate(pag.data_pagamento) : '—';
-        const porFmt = pago ? (pag.confirmado_por || 'Admin') : '';
-        const valorAluno = parseFloat(a.valor_mensalidade || baseVal);
+        let valorAluno;
+        if (a.valor_mensalidade !== undefined && a.valor_mensalidade !== '' && a.valor_mensalidade !== null) {
+            valorAluno = parseFloat(a.valor_mensalidade);
+        } else {
+            valorAluno = baseVal;
+            if (a.is_bolsista === 'true' || a.is_bolsista === true) {
+                const perc = parseFloat(a.bolsa_porcentagem || '0');
+                valorAluno = valorAluno * (1 - (perc / 100));
+            }
+        }
 
         return `
         <tr>
@@ -192,7 +211,10 @@ function finRenderTabela(mesRef) {
                     ${avatarHtml(a.nome, a.foto_url, 32)}
                     <div>
                         <div style="font-weight:600;font-size:0.9rem">${a.nome}</div>
-                        <div class="text-sm text-muted">${a.bairro || ''}</div>
+                        <div class="text-sm text-muted">
+                            ${a.bairro || ''}
+                            ${(a.is_bolsista === 'true' || a.is_bolsista === true) ? `<span style="color:var(--gold);font-size:0.7rem;margin-left:5px">🎓 Bolsista (${a.bolsa_porcentagem}%)</span>` : ''}
+                        </div>
                     </div>
                 </div>
             </td>
