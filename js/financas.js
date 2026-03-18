@@ -68,26 +68,42 @@ function finRenderCards(mesRef) {
     });
 
     let esperado = 0;
+    let bolsistasCount = 0;
+    const bolsaStats = {}; // { percentage: count }
+
     alunos.forEach(a => {
         let val;
         if (a.valor_mensalidade !== undefined && a.valor_mensalidade !== '' && a.valor_mensalidade !== null) {
             val = parseFloat(a.valor_mensalidade);
         } else {
             val = baseVal;
-            // Aplica bolsa se for bolsista e não tiver valor fixo manual
             if (a.is_bolsista === 'true' || a.is_bolsista === true) {
                 const perc = parseFloat(a.bolsa_porcentagem || '0');
                 val = val * (1 - (perc / 100));
+                bolsistasCount++;
+                bolsaStats[perc] = (bolsaStats[perc] || 0) + 1;
             }
         }
         esperado += val;
     });
 
+    const pagantesIntegrais = total - bolsistasCount;
     const pagosCount = pagosMes.length;
     const pendentes = total - pagosCount;
 
+    // Texto de detalhamento de bolsas
+    const bolsaText = Object.keys(bolsaStats).sort((a,b) => b-a).map(p => `${bolsaStats[p]} de ${p}%`).join(', ') || 'Nenhuma';
+
     cards.innerHTML = `
-        ${finCard('👥 Total de Alunos', total, 'var(--primary-light)')}
+        ${finCard('👥 Total de Alunos', `
+            <div style="font-size:1.6rem">${total}</div>
+            <div style="font-size:0.75rem;font-weight:400;color:var(--text3);margin-top:4px">
+                ${pagantesIntegrais} Integrais | ${bolsistasCount} Bolsistas
+            </div>
+            <div style="font-size:0.7rem;font-weight:400;color:var(--gold);margin-top:2px">
+                (${bolsaText})
+            </div>
+        `, 'var(--primary-light)')}
         ${finCard('✅ Pagos', pagosCount, 'var(--success)')}
         ${finCard('⏳ Pendentes', pendentes, pendentes > 0 ? 'var(--gold)' : 'var(--success)')}
         ${finCard('💵 Arrecadado', `R$ ${arrecadado.toFixed(2).replace('.', ',')}`, 'var(--success)')}

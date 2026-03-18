@@ -12,7 +12,10 @@ CREATE TABLE public.alunos (
     foto_url TEXT,
     data_cadastro TEXT,
     senha TEXT,
-    reset_token TEXT
+    reset_token TEXT,
+    valor_mensalidade TEXT,
+    is_bolsista TEXT,
+    bolsa_porcentagem TEXT
 );
 
 -- 2. Administradores
