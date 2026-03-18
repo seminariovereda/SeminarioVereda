@@ -88,11 +88,17 @@ async function renderDashTurma() {
           ${freqModulo.length === 0 ? '<div class="text-muted text-sm py-4 text-center">Nenhum módulo com aulas realizadas.</div>' : freqModulo.map(m => `
             <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
               <div class="flex justify-between flex-center mb-1">
-                <span style="font-size:0.88rem;font-weight:600">${m.nome}</span>
+                <div class="flex flex-center gap-2">
+                    <button class="btn btn-outline btn-sm" onclick="toggleDashModuloDetalhes('${m.id}')" style="padding:4px 8px;font-size:0.7rem">📂 Detalhar</button>
+                    <span style="font-size:0.88rem;font-weight:600">${m.nome}</span>
+                </div>
                 <span class="badge ${parseFloat(m.pct) >= 75 ? 'badge-green' : parseFloat(m.pct) >= 50 ? 'badge-gold' : 'badge-red'}">${m.pct}</span>
               </div>
               <div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden">
                 <div style="height:100%;width:${m.pct};background:currentColor;opacity:0.6"></div>
+              </div>
+              <div id="dash-mod-detalhe-${m.id}" style="display:none;margin-top:10px;padding:10px;background:rgba(255,255,255,0.03);border-radius:var(--radius-sm);font-size:0.8rem">
+                <!-- Preenchido via JS -->
               </div>
             </div>`).join('')}
         </div>
@@ -341,5 +347,47 @@ async function manusearPresencaManual(alunoId, aulaId, dataAula, jaPresente, ski
   }
 }
 
+// ---- Detalhar Módulo no Dash ----
+
+function toggleDashModuloDetalhes(moduloId) {
+    const el = document.getElementById(`dash-mod-detalhe-${moduloId}`);
+    if (!el) return;
+
+    if (el.style.display === 'block') {
+        el.style.display = 'none';
+        return;
+    }
+
+    const hoje = new Date().toISOString().slice(0, 10);
+    const aulasMod = _aulas.filter(a => a.modulo_id === moduloId && a.data <= hoje).sort((a,b) => b.data.localeCompare(a.data));
+    const totalAlunos = _alunos.length;
+
+    if (aulasMod.length === 0) {
+        el.innerHTML = '<div class="text-muted">Nenhuma aula realizada neste módulo.</div>';
+    } else {
+        el.innerHTML = `
+            <table style="width:100%">
+                <thead style="color:var(--text2);font-size:0.75rem">
+                    <tr><th style="text-align:left">Aula</th><th style="text-align:center">Presenças</th><th style="text-align:right">%</th></tr>
+                </thead>
+                <tbody>
+                    ${aulasMod.map(au => {
+                        const presCount = _presencas.filter(p => p.data_aula === au.data && p.modulo_id === moduloId).length;
+                        const pct = totalAlunos > 0 ? ((presCount / totalAlunos) * 100).toFixed(0) : 0;
+                        return `
+                        <tr>
+                            <td style="padding:4px 0">${fmtDate(au.data)}</td>
+                            <td style="text-align:center">${presCount} / ${totalAlunos}</td>
+                            <td style="text-align:right;font-weight:600" class="${pct >= 75 ? 'text-green' : pct >= 50 ? 'text-gold' : 'text-red'}">${pct}%</td>
+                        </tr>`;
+                    }).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+    el.style.display = 'block';
+}
+
 // Exporta para o escopo global
 window.manusearPresencaManual = manusearPresencaManual;
+window.toggleDashModuloDetalhes = toggleDashModuloDetalhes;
