@@ -25,14 +25,25 @@ async function renderDashTurma() {
   const aulasRealizadas = _aulas.filter(a => a.data <= hoje);
   const totalAulas = aulasRealizadas.length;
   const totalAlunos = _alunos.length;
-  const totalPresCont = _presencas.length;
+
+  // Filtra apenas presenças de aulas que já aconteceram e remove duplicatas (aluno + data)
+  const presValidas = _presencas.filter(p => aulasRealizadas.some(a => a.data === p.data_aula));
+  const uniquePres = new Set();
+  const presFiltradas = presValidas.filter(p => {
+    const key = `${p.aluno_id}_${p.data_aula}`;
+    if (uniquePres.has(key)) return false;
+    uniquePres.add(key);
+    return true;
+  });
+
+  const totalPresCont = presFiltradas.length;
   const presMedia = totalAulas > 0 && totalAlunos > 0
     ? ((totalPresCont / (totalAulas * totalAlunos)) * 100).toFixed(1)
     : 0;
 
   // Frequência por aluno (ranking)
   const freqAluno = _alunos.map(a => {
-    const pres = _presencas.filter(p => p.aluno_id === a.id).length;
+    const pres = presFiltradas.filter(p => p.aluno_id === a.id).length;
     var obj = Object.assign({}, a);
     obj.pres = pres;
     obj.pct = totalAulas > 0 ? ((pres / totalAulas) * 100).toFixed(1) : 0;
@@ -46,7 +57,7 @@ async function renderDashTurma() {
     if (totalAulasMod === 0) return Object.assign({ pct: '-' }, m);
     
     const possible = totalAulasMod * totalAlunos;
-    const presRec = _presencas.filter(p => aulasMod.some(au => au.data === p.data_aula)).length;
+    const presRec = presFiltradas.filter(p => aulasMod.some(au => au.data === p.data_aula)).length;
     return Object.assign({ pct: ((presRec / possible) * 100).toFixed(1) + '%' }, m);
   }).filter(m => m.pct !== '-');
 
@@ -150,7 +161,17 @@ async function renderDashAluno(alunoId) {
 
   const hoje = new Date().toISOString().slice(0, 10);
   const aulasRealizadas = _aulas.filter(a => a.data <= hoje);
-  const minhasPresencas = _presencas.filter(p => p.aluno_id === alunoId);
+  // Filtra e unique-fica presenças do aluno
+  const uniqueKeys = new Set();
+  const minhasPresencas = _presencas.filter(p => {
+    if (p.aluno_id !== alunoId) return false;
+    if (!aulasRealizadas.some(a => a.data === p.data_aula)) return false;
+    const key = `${p.aluno_id}_${p.data_aula}`;
+    if (uniqueKeys.has(key)) return false;
+    uniqueKeys.add(key);
+    return true;
+  });
+
   const pct = aulasRealizadas.length > 0
     ? ((minhasPresencas.length / aulasRealizadas.length) * 100).toFixed(1) : 0;
 
