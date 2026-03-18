@@ -139,6 +139,7 @@ function alunoEditar(id) {
     f.genero.value = a.genero || 'M';
     f.bairro.value = a.bairro || '';
     f.foto_url.value = a.foto_url || '';
+    f.valor_mensalidade.value = a.valor_mensalidade || '';
     
     // Atualiza preview
     const preview = document.getElementById('foto_url_aluno_preview');
@@ -197,6 +198,7 @@ async function alunoSalvarForm(e) {
                     genero: f.genero.value,
                     bairro: f.bairro.value.trim(),
                     foto_url: f.foto_url.value.trim(),
+                    valor_mensalidade: f.valor_mensalidade.value.trim(),
                 };
                 if (novaSenha) dados.senha = novaSenha;
                 await sbUpdate('alunos.csv', _alunosEditId, dados);
@@ -212,6 +214,7 @@ async function alunoSalvarForm(e) {
                 genero: f.genero.value,
                 bairro: f.bairro.value.trim(),
                 foto_url: f.foto_url.value.trim(),
+                valor_mensalidade: f.valor_mensalidade.value.trim(),
                 data_cadastro: new Date().toISOString().slice(0, 10),
             };
             if (s) novoAluno.senha = s;
