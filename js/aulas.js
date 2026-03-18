@@ -610,7 +610,7 @@ async function aulaNotificarPresentes(aulaId) {
     toast('Gerando resumo e enviando, aguarde...', 'info');
 
     // Gera lista HTML para o corpo do e-mail
-    const listaHtml = alunosPresentes.map(al => `<li>${al.nome} (${al.email})</li>`).join('');
+    const listaHtml = alunosPresentes.map(al => `<li>${al.nome}</li>`).join('');
     
     const mensagemHTML = `
         <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px; color: #333; border: 1px solid #ddd; border-top: 4px solid #7c5cfc; border-radius: 8px;">
