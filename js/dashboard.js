@@ -39,6 +39,17 @@ async function renderDashTurma() {
     return obj;
   }).sort((a, b) => b.pres - a.pres);
 
+  // Frequência por módulo
+  const freqModulo = _modulos.map(m => {
+    const aulasMod = aulasRealizadas.filter(a => a.modulo_id === m.id);
+    const totalAulasMod = aulasMod.length;
+    if (totalAulasMod === 0) return Object.assign({ pct: '-' }, m);
+    
+    const possible = totalAulasMod * totalAlunos;
+    const presRec = _presencas.filter(p => aulasMod.some(au => au.data === p.data_aula)).length;
+    return Object.assign({ pct: ((presRec / possible) * 100).toFixed(1) + '%' }, m);
+  }).filter(m => m.pct !== '-');
+
   // Presenças por mês
   const porMes = {};
   _presencas.forEach(p => {
@@ -55,16 +66,33 @@ async function renderDashTurma() {
       <div class="stat-card"><div class="stat-number">${totalPresCont}</div><div class="stat-label">Presenças totais</div></div>
       <div class="stat-card"><div class="stat-number">${presMedia}%</div><div class="stat-label">Freq. média</div></div>
     </div>
-    <div class="grid-2">
+    <div class="grid-2 mb-4">
       <div class="card">
         <div class="section-title" style="margin-bottom:16px;font-size:1rem">📊 Presenças por Mês</div>
         <div class="chart-wrap"><canvas id="chart-mes"></canvas></div>
       </div>
       <div class="card">
-        <div class="section-title" style="margin-bottom:16px;font-size:1rem">🏆 Ranking de Frequência</div>
+        <div class="section-title" style="margin-bottom:16px;font-size:1rem">📖 Frequência por Módulo</div>
         <div style="max-height:260px;overflow-y:auto">
+          ${freqModulo.length === 0 ? '<div class="text-muted text-sm py-4 text-center">Nenhum módulo com aulas realizadas.</div>' : freqModulo.map(m => `
+            <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+              <div class="flex justify-between flex-center mb-1">
+                <span style="font-size:0.88rem;font-weight:600">${m.nome}</span>
+                <span class="badge ${parseFloat(m.pct) >= 75 ? 'badge-green' : parseFloat(m.pct) >= 50 ? 'badge-gold' : 'badge-red'}">${m.pct}</span>
+              </div>
+              <div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden">
+                <div style="height:100%;width:${m.pct};background:currentColor;opacity:0.6"></div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:16px;font-size:1rem">🏆 Ranking de Frequência Individual</div>
+      <div style="max-height:400px;overflow-y:auto">
+        <div class="grid-2" style="gap:10px">
           ${freqAluno.map((a, i) => `
-            <div class="flex flex-center justify-between" style="padding:8px 0;border-bottom:1px solid var(--border)">
+            <div class="flex flex-center justify-between" style="padding:10px;background:rgba(255,255,255,0.02);border-radius:var(--radius-sm);border:1px solid var(--border)">
               <div class="flex flex-center gap-2">
                 <span style="color:var(--text2);font-size:0.8rem;min-width:20px">${i + 1}.</span>
                 ${avatarHtml(a.nome, a.foto_url, 30)}
