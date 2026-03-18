@@ -3,7 +3,7 @@
 // ============================================================
 
 const CURSO_NOME    = 'Seminário Vereda';
-const SITE_BASE     = window.location.origin + window.location.pathname.replace(/\/+$/, '');
+const SITE_BASE     = window.location.origin + window.location.pathname.split('/index.html')[0].replace(/\/+$/, '');
 
 const TOKEN_KEY     = 'sv_token';      // mantido por compatibilidade (não usado)
 const ADMIN_KEY     = 'sv_admin_session';

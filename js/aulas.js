@@ -265,7 +265,10 @@ async function aulaRemoverPresenca(alunoId, aulaId, data) {
 
 function aulaEnviarWpp(link, data) {
     const fData = fmtDate(data);
-    const msg = encodeURIComponent(`📚 *Seminário Vereda*\\nAula de ${fData}\\nRegistre sua presença agora:\\n${link}`);
+    const msg = encodeURIComponent(`📚 *Seminário Vereda*
+Aula de ${fData}
+Registre sua presença agora:
+${link}`);
     window.open(`https://wa.me/?text=${msg}`, '_blank');
 }
 
@@ -393,9 +396,11 @@ async function aulaImprimirAssinaturas(aulaId) {
             <title>Lista de Assinaturas - ${fmtDate(a.data)} - ${mod.nome}</title>
             <style>
                 body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #333; line-height: 1.2; font-size: 14px; }
-                .header { text-align: center; border-bottom: 2px solid #1a1040; padding-bottom: 10px; margin-bottom: 20px; }
-                h1 { margin: 0; color: #1a1040; font-size: 24px; text-transform: uppercase; }
-                p { margin: 5px 0; font-size: 16px; color: #555; }
+                .header { display: flex; align-items: center; justify-content: center; gap: 24px; border-bottom: 2px solid #1a1040; padding-bottom: 15px; margin-bottom: 25px; }
+                .header-logo { width: 70px; height: 70px; border-radius: 12px; }
+                .header-text { text-align: left; }
+                h1 { margin: 0; color: #1a1040; font-size: 26px; text-transform: uppercase; }
+                p { margin: 4px 0; font-size: 16px; color: #555; }
                 .info-box { border: 1px solid #ccc; padding: 15px; border-radius: 8px; margin-bottom: 20px; background: #fafafa; display: flex; justify-content: space-between; flex-wrap: wrap; }
                 .info-item { flex: 1; min-width: 200px; margin-bottom: 5px; }
                 .label { font-weight: bold; color: #555; }
@@ -421,8 +426,11 @@ async function aulaImprimirAssinaturas(aulaId) {
             </div>
             
             <div class="header">
-                <h1>Seminário Vereda - Lista de Presença</h1>
-                <p>Lista de Assinaturas</p>
+                <img src="icon.png" class="header-logo">
+                <div class="header-text">
+                    <h1>Seminário Vereda</h1>
+                    <p>Lista de Assinaturas - ${fmtDate(a.data)}</p>
+                </div>
             </div>
 
             <div class="info-box">
@@ -486,7 +494,9 @@ async function aulaImprimirPresentes(aulaId) {
             <title>Chamada - ${fmtDate(a.data)} - ${mod.nome}</title>
             <style>
                 body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #333; line-height: 1.2; font-size: 1.05rem; }
-                .header { text-align: center; border-bottom: 2px solid #1a1040; padding-bottom: 10px; margin-bottom: 15px; }
+                .header { display: flex; align-items: center; justify-content: center; gap: 20px; border-bottom: 2px solid #1a1040; padding-bottom: 15px; margin-bottom: 20px; }
+                .header-logo { width: 64px; height: 64px; border-radius: 10px; }
+                .header-text { text-align: left; }
                 h1 { margin: 0; color: #1a1040; font-size: 1.6rem; }
                 .info { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 15px; font-size: 1.05rem; }
                 .info-item { background: #f8f9fa; padding: 6px 10px; border-radius: 4px; border: 1px solid #eee; }
@@ -518,7 +528,11 @@ async function aulaImprimirPresentes(aulaId) {
             </div>
             
             <div class="header">
-                <h1>Seminário Vereda - Lista de Presença</h1>
+                <img src="icon.png" class="header-logo">
+                <div class="header-text">
+                    <h1>Seminário Vereda</h1>
+                    <p style="margin:0; font-weight:700; color:#555">Lista de Presença / Chamada</p>
+                </div>
             </div>
 
             <div class="info">
@@ -655,24 +669,27 @@ function abrirModalEmailAula(aulaId) {
     const editor = document.getElementById('email-editor-html');
     const countSpan = document.getElementById('email-massa-count');
 
-    inputAssunto.value = `Informativo: Aula de ${modNome} - ${dataFmt}`;
-    
-    editor.innerHTML = `
-        <div style="font-family: sans-serif;">
-            <h2 style="color: #1a1040;">📖 Informativo de Aula</h2>
-            <p>Olá, estimado(a) aluno(a),</p>
-            <p>Gostaríamos de compartilhar informações importantes sobre a nossa próxima aula:</p>
-            <div style="background: #f4f4f4; padding: 15px; border-radius: 8px; border-left: 4px solid #7c5cfc;">
-                <strong>Módulo:</strong> ${modNome}<br>
-                <strong>Professor:</strong> ${profNome}<br>
-                <strong>Data:</strong> ${dataFmt}<br>
-                <strong>Horário:</strong> ${a.hora_inicio} às ${a.hora_fim}<br>
-                <strong>Código de Presença:</strong> <code style="color:#7c5cfc; font-weight:bold">${a.codigo_dia}</code>
+    // Só preenche se estiver vazio ou se o usuário explicitamente quiser o template padrão
+    const currentHtml = editor.innerHTML.trim();
+    if (!currentHtml || currentHtml === '<div style="font-family: sans-serif;"></div>' || confirm('Deseja carregar o template padrão desta aula? Isso substituirá o texto atual.')) {
+        inputAssunto.value = `Informativo: Aula de ${modNome} - ${dataFmt}`;
+        editor.innerHTML = `
+            <div style="font-family: sans-serif;">
+                <h2 style="color: #1a1040;">📖 Informativo de Aula</h2>
+                <p>Olá, estimado(a) aluno(a),</p>
+                <p>Gostaríamos de compartilhar informações importantes sobre a nossa próxima aula:</p>
+                <div style="background: #f4f4f4; padding: 15px; border-radius: 8px; border-left: 4px solid #7c5cfc;">
+                    <strong>Módulo:</strong> ${modNome}<br>
+                    <strong>Professor:</strong> ${profNome}<br>
+                    <strong>Data:</strong> ${dataFmt}<br>
+                    <strong>Horário:</strong> ${a.hora_inicio} às ${a.hora_fim}<br>
+                    <strong>Código de Presença:</strong> <code style="color:#7c5cfc; font-weight:bold">${a.codigo_dia}</code>
+                </div>
+                <p>Contamos com a sua presença!</p>
+                <p>Atenciosamente,<br><strong>Equipe Seminário Vereda</strong></p>
             </div>
-            <p>Contamos com a sua presença!</p>
-            <p>Atenciosamente,<br><strong>Equipe Seminário Vereda</strong></p>
-        </div>
-    `;
+        `;
+    }
 
     countSpan.textContent = _alunosParaEmail.length;
     document.getElementById('modal-email-massa').classList.add('open');
