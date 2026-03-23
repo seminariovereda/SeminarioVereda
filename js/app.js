@@ -9,6 +9,9 @@ function changeTurmaGlobal(val) {
     _turmaGlobal = val;
     localStorage.setItem('sv_turma_global', val);
     
+    // Sincroniza visualmente os selects e menus
+    if (typeof atualizarSelectsTurma === 'function') atualizarSelectsTurma();
+
     // Recarregar a página atual
     const activePage = document.querySelector('.page.active');
     if (activePage) {
@@ -16,6 +19,7 @@ function changeTurmaGlobal(val) {
         navigate(pageId, _currentDashAlunoId);
     }
 }
+
 window.changeTurmaGlobal = changeTurmaGlobal;
 
 // ---- Router de páginas ----
@@ -109,9 +113,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('nav-bar').style.display = '';
         document.getElementById('nav-admin-nome').textContent = admin.nome || 'Admin';
         
-        // Sincroniza o seletor visual
-        const sel = document.getElementById('filt-turma-global');
-        if (sel) sel.value = _turmaGlobal;
+        // Sincroniza o seletor visual e menus de turma
+        if (typeof atualizarSelectsTurma === 'function') atualizarSelectsTurma();
         
         navigate('alunos');
         return;
