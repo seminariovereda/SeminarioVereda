@@ -129,6 +129,56 @@ nav {
     color: var(--primary-light);
 }
 
+/* ---- Dropdown ---- */
+.dropdown {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 180px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow);
+    z-index: 1000;
+    padding: 8px 0;
+    backdrop-filter: blur(12px);
+}
+
+.dropdown:hover .dropdown-content {
+    display: block;
+}
+
+.dropdown-item {
+    display: block;
+    width: 100%;
+    padding: 10px 20px;
+    color: var(--text2);
+    text-decoration: none;
+    font-size: 0.88rem;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.dropdown-item:hover {
+    background: var(--card);
+    color: var(--text);
+}
+
+.dropdown-item i {
+    margin-right: 8px;
+}
+
+
 /* ---- Cards ---- */
 .card {
     background: var(--card);

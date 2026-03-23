@@ -148,3 +148,20 @@ BEGIN
         EXECUTE format('CREATE POLICY "Acesso Publico" ON public.%I FOR ALL USING (true) WITH CHECK (true);', t_name);
     END LOOP;
 END $$;
+
+-- 12. Turmas (Gerenciamento Dinâmico)
+CREATE TABLE IF NOT EXISTS public.turmas (
+    id TEXT PRIMARY KEY,
+    nome TEXT UNIQUE NOT NULL,
+    descricao TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- Inserir turmas iniciais
+INSERT INTO public.turmas (id, nome) VALUES ('t1', '2026A'), ('t2', '2026B') ON CONFLICT DO NOTHING;
+
+-- Habilitar RLS para turmas
+ALTER TABLE public.turmas ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acesso Publico" ON public.turmas;
+CREATE POLICY "Acesso Publico" ON public.turmas FOR ALL USING (true) WITH CHECK (true);
+

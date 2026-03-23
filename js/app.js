@@ -27,6 +27,13 @@ function navigate(page, param) {
     const nb = document.querySelector(`.nav-btn[data-page="${page}"]`);
     if (nb) nb.classList.add('active');
 
+    // Destaque para o dropdown de dashboards
+    const dbBtn = document.getElementById('nav-btn-dashboards');
+    if (dbBtn) {
+        if (page === 'dash-turma' || page === 'financas') dbBtn.classList.add('active');
+        else dbBtn.classList.remove('active');
+    }
+
     if (page === 'alunos') carregarAlunos().then(renderAlunos);
     else if (page === 'modulos') carregarModulos().then(renderModulos);
     else if (page === 'aulas') Promise.all([carregarModulos(), carregarAulas(), carregarAlunos(true), carregarPresencas()]).then(renderAulas);
@@ -96,7 +103,7 @@ function checkPortalRoute() {
 window.addEventListener('DOMContentLoaded', async () => {
     // Se não for admin hash, vai direto pro portal do aluno
     if (window.location.hash === '#admin' || window.location.hash === '#login') {
-        // Com Supabase, sempre configurado — vai direto pro login
+        const _ = await carregarTurmas(); // Carrega turmas primeiro
         const admin = isAdminLoggedIn();
         if (!admin) { showLogin(); return; }
         document.getElementById('nav-bar').style.display = '';

@@ -38,19 +38,39 @@
                 <button class="nav-btn" data-page="modulos" onclick="navigate('modulos')">📖 Módulos</button>
                 <button class="nav-btn" data-page="aulas" onclick="navigate('aulas')">📅 Aulas</button>
                 <button class="nav-btn" data-page="notas" onclick="navigate('notas')">📝 Notas</button>
-                <button class="nav-btn" data-page="dash-turma" onclick="navigate('dash-turma')">📊 Dash Turma</button>
                 <button class="nav-btn" data-page="anuncios" onclick="navigate('anuncios')">📢 Anúncios</button>
-                <button class="nav-btn" data-page="financas" onclick="navigate('financas')">💰 Finanças</button>
+                <div class="dropdown">
+                    <button class="nav-btn" id="nav-btn-dashboards">📊 Dashboards</button>
+                    <div class="dropdown-content">
+                        <button class="dropdown-item" onclick="navigate('dash-turma')">📊 Frequência da Turma</button>
+                        <button class="dropdown-item" onclick="navigate('financas')">💰 Finanças</button>
+                    </div>
+                </div>
             </div>
             <div class="nav-admin">
                 <span id="nav-admin-nome">Admin</span>
+                <button class="nav-btn" onclick="abrirModalTurmas()" title="Gerenciar Turmas">🎓</button>
                 <button class="nav-btn" data-page="admins" onclick="navigate('admins')"
                     title="Configurações">⚙️</button>
                 <button class="nav-btn" onclick="doLogout()">Sair</button>
             </div>
         </nav>
 
-        <!-- Toast -->
+        <div id="modal-turmas" class="modal-overlay">
+            <div class="modal">
+                <button class="modal-close" onclick="closeModal('modal-turmas')">&times;</button>
+                <div class="modal-title">🎓 Gerenciar Turmas</div>
+                <form id="form-turma" onsubmit="salvarTurmaForm(event)" style="margin-bottom:20px">
+                    <div style="display:flex;gap:10px">
+                        <input name="nome" type="text" placeholder="Nome da turma (Ex: 2027A)" required>
+                        <button type="submit" class="btn btn-primary">Adicionar</button>
+                    </div>
+                </form>
+                <div id="turmas-manager-lista"></div>
+            </div>
+        </div>
+
+        <!-- Portals / Scripts -->
         <div id="toast"></div>
 
         <!-- ==================== SETUP (Primeira vez) ==================== -->
@@ -358,7 +378,7 @@
                             </select>
                         </div>
                         <div class="form-group"><label>Turma *</label>
-                            <select name="turma" required>
+                            <select name="turma" id="form-aluno-turma" required>
                                 <option value="2026A">2026A</option>
                                 <option value="2026B">2026B</option>
                             </select>
@@ -408,7 +428,7 @@
                         <div class="form-group"><label>Carga horária (h)</label><input name="carga_horaria"
                                 type="number" placeholder="40"></div>
                         <div class="form-group"><label>Turma *</label>
-                            <select name="turma" required>
+                            <select name="turma" id="form-modulo-turma" required>
                                 <option value="2026A">2026A</option>
                                 <option value="2026B">2026B</option>
                             </select>
@@ -759,7 +779,8 @@
         <script src="js/dashboard.js?v=12.0"></script>
         <script src="js/anuncios.js?v=12.0"></script>
         <script src="js/questionarios.js?v=12.0"></script>
-        <script src="js/app.js?v=12.0"></script>
+        <script src="js/turmas.js?v=13.0"></script>
+        <script src="js/app.js?v=13.0"></script>
 
         <script>
             // Ativa classes display corretas (as pages usam display:none no CSS)
