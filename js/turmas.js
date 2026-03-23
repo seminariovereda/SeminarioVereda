@@ -21,7 +21,7 @@ async function carregarTurmas(refresh = false) {
 }
 
 function atualizarSelectsTurma() {
-    const ids = ['filt-turma-global', 'form-aluno-turma', 'form-modulo-turma', 'form-aula-turma'];
+    const ids = ['form-aluno-turma', 'form-modulo-turma', 'form-aula-turma'];
     ids.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -29,7 +29,27 @@ function atualizarSelectsTurma() {
         el.innerHTML = _turmas.map(t => `<option value="${t.nome}">${t.nome}</option>`).join('');
         if (valAnterior) el.value = valAnterior;
     });
+
+    // Atualiza o dropdown do Navbar
+    const btnAtivo = document.getElementById('btn-turma-ativa');
+    if (btnAtivo) btnAtivo.textContent = `🎓 Turma: ${_turmaGlobal}`;
+
+    const dropdownLista = document.getElementById('dropdown-turmas-lista');
+    if (dropdownLista) {
+        let html = _turmas.map(t => `
+            <button class="dropdown-item ${t.nome === _turmaGlobal ? 'active' : ''}" 
+                onclick="changeTurmaGlobal('${t.nome}')">
+                ${t.nome === _turmaGlobal ? '✅ ' : ''}${t.nome}
+            </button>
+        `).join('');
+        
+        html += `<div style="border-top:1px solid var(--border);margin:4px 0"></div>`;
+        html += `<button class="dropdown-item" onclick="abrirModalTurmas()" style="color:var(--primary-light);font-weight:700">⚙️ Gerenciar Turmas</button>`;
+        
+        dropdownLista.innerHTML = html;
+    }
 }
+
 
 function renderTurmasManager() {
     const wrap = document.getElementById('turmas-manager-lista');

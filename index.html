@@ -29,11 +29,12 @@
                 Seminário Vereda v.13.0 (Multi-Turma)
             </div>
             <div class="nav-links">
-                <select id="filt-turma-global" onchange="changeTurmaGlobal(this.value)" 
-                    style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;border-radius:6px;padding:2px 4px;font-size:0.75rem;margin-right:10px;cursor:pointer;font-weight:600;width:auto">
-                    <option value="2026A">2026A</option>
-                    <option value="2026B">2026B</option>
-                </select>
+                <div class="dropdown">
+                    <button class="nav-btn" id="btn-turma-ativa">🎓 Turma: ${_turmaGlobal}</button>
+                    <div class="dropdown-content" id="dropdown-turmas-lista">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
                 <button class="nav-btn" data-page="alunos" onclick="navigate('alunos')">👥 Alunos</button>
                 <button class="nav-btn" data-page="modulos" onclick="navigate('modulos')">📖 Módulos</button>
                 <button class="nav-btn" data-page="aulas" onclick="navigate('aulas')">📅 Aulas</button>
@@ -49,7 +50,6 @@
             </div>
             <div class="nav-admin">
                 <span id="nav-admin-nome">Admin</span>
-                <button class="nav-btn" onclick="abrirModalTurmas()" title="Gerenciar Turmas">🎓</button>
                 <button class="nav-btn" data-page="admins" onclick="navigate('admins')"
                     title="Configurações">⚙️</button>
                 <button class="nav-btn" onclick="doLogout()">Sair</button>

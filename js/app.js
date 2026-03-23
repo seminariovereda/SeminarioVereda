@@ -140,4 +140,10 @@ function togglePasswordVisibility(inputId, btn) {
         btn.textContent = '👁️';
     }
 }
+
+function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+}
+
 window.togglePasswordVisibility = togglePasswordVisibility;
