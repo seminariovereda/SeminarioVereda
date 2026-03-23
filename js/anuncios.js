@@ -20,12 +20,13 @@ function renderAnunciosAdmin() {
     const wrap = document.getElementById('anuncios-lista');
     if (!wrap) return;
 
-    if (_anuncios.length === 0) {
-        wrap.innerHTML = `<div class="text-center text-muted" style="padding:40px">Nenhum anúncio cadastrado.</div>`;
+    const filt = _anuncios.filter(a => (a.turma || '2026A') === _turmaGlobal);
+    if (filt.length === 0) {
+        wrap.innerHTML = `<div class="text-center text-muted" style="padding:40px">Nenhum anúncio cadastrado nesta turma.</div>`;
         return;
     }
 
-    wrap.innerHTML = _anuncios.sort((a, b) => String(b.data_criacao).localeCompare(String(a.data_criacao))).map(a => {
+    wrap.innerHTML = filt.sort((a, b) => String(b.data_criacao).localeCompare(String(a.data_criacao))).map(a => {
         const mod = _modulos.find(m => m.id === a.modulo_id);
         return `
             <div class="card" style="margin-bottom:16px; border-left: 4px solid var(--primary)">
@@ -70,7 +71,8 @@ async function salvarAnuncioForm(e) {
             texto: f.texto.value.trim(),
             autor_id: admin.id,
             autor_nome: admin.nome,
-            data_criacao: Date.now().toString()
+            data_criacao: Date.now().toString(),
+            turma: _turmaGlobal
         };
 
         await ghAppendCsvLine('anuncios.csv', novo);
@@ -93,9 +95,10 @@ async function excluirAnuncio(id) {
     } catch (e) { toast('Erro: ' + e.message, 'error'); }
 }
 
-// ---- Versão para o Portal do Aluno ----
 function renderAnunciosPortal(anuncios, modulos) {
-    if (!anuncios || anuncios.length === 0) return '';
+    const tStu = _alunoPortal ? (_alunoPortal.turma || '2026A') : '2026A';
+    const filt = anuncios.filter(a => (a.turma || '2026A') === tStu);
+    if (filt.length === 0) return '';
 
     return `
         <div class="card" style="margin-bottom:20px; border-color: var(--gold)">
@@ -103,7 +106,7 @@ function renderAnunciosPortal(anuncios, modulos) {
                 <span>📢 Mural de Divulgação</span>
             </div>
             <div style="display:flex; flex-direction:column; gap:16px">
-                ${anuncios.sort((a, b) => String(b.data_criacao).localeCompare(String(a.data_criacao))).map(a => {
+                ${filt.sort((a, b) => String(b.data_criacao).localeCompare(String(a.data_criacao))).map(a => {
         const mod = modulos.find(m => m.id === a.modulo_id);
         return `
                         <div style="padding:16px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:var(--radius-sm)">

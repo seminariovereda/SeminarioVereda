@@ -14,8 +14,8 @@ CREATE TABLE public.alunos (
     senha TEXT,
     reset_token TEXT,
     valor_mensalidade TEXT,
-    is_bolsista TEXT,
-    bolsa_porcentagem TEXT
+    bolsa_porcentagem TEXT,
+    turma TEXT -- Nova coluna para identificar a turma (Ex: 2026A, 2026B)
 );
 
 -- 2. Administradores
@@ -38,9 +38,9 @@ CREATE TABLE public.modulos (
     data_inicio TEXT,
     data_fim TEXT,
     data_av1 TEXT,
-    data_av2 TEXT,
     data_av3 TEXT,
-    arquivo_link TEXT
+    arquivo_link TEXT,
+    turma TEXT -- Identifica a turma do módulo
 );
 
 -- 4. Aulas (Calendário)
@@ -51,7 +51,8 @@ CREATE TABLE public.aulas (
     hora_fim TEXT,
     modulo_id TEXT,
     codigo_dia TEXT,
-    link_checkin TEXT
+    link_checkin TEXT,
+    turma TEXT -- Identifica a turma da aula
 );
 
 -- 5. Anúncios
@@ -62,7 +63,8 @@ CREATE TABLE public.anuncios (
     texto TEXT,
     autor_id TEXT,
     autor_nome TEXT,
-    data_criacao TEXT
+    data_criacao TEXT,
+    turma TEXT -- Identifica a turma alvo do anúncio
 );
 
 -- 6. Notas e Avaliações
@@ -112,9 +114,9 @@ CREATE TABLE public.questionarios (
     titulo TEXT,
     descricao_html TEXT,
     questoes_json TEXT, -- Mantido como TEXT, pois as aspas vêm encodadas neste app
-    data_criacao TEXT,
     ativo TEXT,
-    aula_id TEXT
+    aula_id TEXT,
+    turma TEXT -- Identifica a turma do questionário
 );
 
 -- 11. Respostas dos Trabalhos

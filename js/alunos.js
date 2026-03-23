@@ -33,15 +33,15 @@ function renderAlunos(filter = '') {
     if (!grid) return;
 
     const f = (typeof filter === 'string' ? filter : '').toLowerCase();
-
-    const rows = f
-        ? _alunos.filter(a =>
-            (a.nome || '').toLowerCase().includes(f) ||
-            (a.email || '').toLowerCase().includes(f) ||
-            (a.bairro || '').toLowerCase().includes(f) ||
-            (a.telefone || '').includes(f)
-        )
-        : _alunos;
+    const rows = _alunos.filter(a => {
+        const tAlu = a.turma || '2026A';
+        if (tAlu !== _turmaGlobal) return false;
+        if (!f) return true;
+        return (a.nome || '').toLowerCase().includes(f) ||
+               (a.email || '').toLowerCase().includes(f) ||
+               (a.bairro || '').toLowerCase().includes(f) ||
+               (a.telefone || '').includes(f);
+    });
 
     document.getElementById('alunos-count').textContent = `${rows.length} aluno${rows.length !== 1 ? 's' : ''}`;
 
@@ -142,6 +142,7 @@ function alunoEditar(id) {
     f.valor_mensalidade.value = a.valor_mensalidade || '';
     f.is_bolsista.checked = (a.is_bolsista === 'true' || a.is_bolsista === true);
     f.bolsa_porcentagem.value = a.bolsa_porcentagem || '0';
+    f.turma.value = a.turma || '2026A';
     
     // Atualiza preview
     const preview = document.getElementById('foto_url_aluno_preview');
@@ -174,6 +175,7 @@ async function alunoExcluir(id) {
 function alunoNovoForm() {
     _alunosEditId = null;
     document.getElementById('form-aluno').reset();
+    document.getElementById('form-aluno').turma.value = _turmaGlobal; // Sugere a turma atual
     document.getElementById('modal-aluno-title').textContent = 'Novo Aluno';
     document.getElementById('modal-aluno').classList.add('open');
 }
@@ -202,7 +204,8 @@ async function alunoSalvarForm(e) {
                     foto_url: f.foto_url.value.trim(),
                     valor_mensalidade: f.valor_mensalidade.value.trim(),
                     is_bolsista: String(f.is_bolsista.checked),
-                    bolsa_porcentagem: f.bolsa_porcentagem.value.trim() || '0'
+                    bolsa_porcentagem: f.bolsa_porcentagem.value.trim() || '0',
+                    turma: f.turma.value
                 };
                 if (novaSenha) dados.senha = novaSenha;
                 await sbUpdate('alunos.csv', _alunosEditId, dados);
@@ -221,6 +224,7 @@ async function alunoSalvarForm(e) {
                 valor_mensalidade: f.valor_mensalidade.value.trim(),
                 is_bolsista: String(f.is_bolsista.checked),
                 bolsa_porcentagem: f.bolsa_porcentagem.value.trim() || '0',
+                turma: f.turma.value,
                 data_cadastro: new Date().toISOString().slice(0, 10),
             };
             if (s) novoAluno.senha = s;
@@ -239,8 +243,10 @@ async function alunoSalvarForm(e) {
 }
 
 function imprimirAlunos() {
-    const list = _alunos.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-    if (list.length === 0) { toast('Nenhum aluno para imprimir.', 'warn'); return; }
+    // Apenas alunos da turma selecionada
+    const list = _alunos.filter(a => (a.turma || '2026A') === _turmaGlobal)
+                       .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+    if (list.length === 0) { toast('Nenhum aluno para imprimir nesta turma.', 'warn'); return; }
 
     const win = window.open('', '_blank');
     win.document.write(`
@@ -277,8 +283,8 @@ function imprimirAlunos() {
             <div class="header">
                 <img src="icon.png" class="header-logo">
                 <div class="header-text">
-                    <h1>Seminário Vereda</h1>
-                    <p class="meta">Lista Geral de Alunos &bull; ${new Date().toLocaleDateString('pt-BR')} &bull; ${list.length} Alunos</p>
+                    <h1>Seminário Vereda - Turma ${_turmaGlobal}</h1>
+                    <p class="meta">Lista de Alunos &bull; ${new Date().toLocaleDateString('pt-BR')} &bull; ${list.length} Alunos</p>
                 </div>
             </div>
             <table>

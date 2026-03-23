@@ -51,8 +51,10 @@ function renderAulas() {
     }
 
     const hoje = new Date().toISOString().slice(0, 10);
+    // Filtragem por turma
+    const filt = _aulas.filter(a => (a.turma || '2026A') === _turmaGlobal);
     // Ordenação global decrescente (mais recentes primeiro)
-    var sorted = _aulas.slice().sort(function(a, b) { return b.data.localeCompare(a.data); });
+    var sorted = filt.slice().sort(function(a, b) { return b.data.localeCompare(a.data); });
 
     if (sorted.length === 0) {
         el.innerHTML = `<div class="text-center text-muted" style="padding:40px">
@@ -156,6 +158,10 @@ async function aulaVerPresentes(aulaId) {
 
     // Filtra presenças desta data (e módulo se houver)
     const pres = _presencas.filter(p => {
+        // Verifica se o aluno da presença pertence à turma atual
+        const alu = _alunos.find(x => x.id === p.aluno_id);
+        if (alu && (alu.turma || '2026A') !== _turmaGlobal) return false;
+
         if (a.modulo_id && p.modulo_id) {
             return p.data_aula === a.data && p.modulo_id === a.modulo_id;
         }
@@ -189,8 +195,12 @@ async function aulaVerPresentes(aulaId) {
     const elPresentes = document.getElementById('presentes-lista');
     const elAusentes = document.getElementById('ausentes-lista');
 
-    // Mapeia alunos com base na busca
-    const alunosFiltrados = _alunos.filter(al => al.nome.toLowerCase().includes(busca));
+    // Mapeia alunos com base na busca e TURMA
+    const alunosFiltrados = _alunos.filter(al => {
+        const tAlu = al.turma || '2026A';
+        if (tAlu !== _turmaGlobal) return false;
+        return al.nome.toLowerCase().includes(busca);
+    });
 
     const listaPresentes = alunosFiltrados
         .filter(al => jaPresentesIds.has(al.id))
@@ -208,9 +218,10 @@ async function aulaVerPresentes(aulaId) {
         .filter(al => !jaPresentesIds.has(al.id))
         .sort((x, y) => x.nome.localeCompare(y.nome));
 
-    // Atualiza contadores
+    // Atualiza contadores (considerando apenas a turma atual)
+    const totalTurma = _alunos.filter(al => (al.turma || '2026A') === _turmaGlobal).length;
     document.getElementById('count-presentes').textContent = jaPresentesIds.size;
-    document.getElementById('count-ausentes').textContent = _alunos.length - jaPresentesIds.size;
+    document.getElementById('count-ausentes').textContent = totalTurma - jaPresentesIds.size;
 
     // Renderiza Presentes
     if (listaPresentes.length === 0) {
@@ -288,7 +299,12 @@ async function gerarCalendarioAuto() {
         if (!existentes.has(d)) {
             const id = genId();
             const codigo = gerarCodigoDia();
-            novas.push({ id, data: d, hora_inicio: '19:30', hora_fim: '21:00', modulo_id: '', codigo_dia: codigo, link_checkin: getLinkCheckin(id, codigo) });
+            novas.push({ 
+                id, data: d, hora_inicio: '19:30', hora_fim: '21:00', 
+                modulo_id: '', codigo_dia: codigo, 
+                link_checkin: getLinkCheckin(id, codigo),
+                turma: _turmaGlobal 
+            });
         }
     }
     try {
@@ -314,6 +330,7 @@ function aulaEditar(id) {
     f.data.value = a.data;
     f.hora_inicio.value = a.hora_inicio || '19:30';
     f.hora_fim.value = a.hora_fim || '21:00';
+    f.turma.value = a.turma || '2026A';
     document.getElementById('form-aula-modulo').value = a.modulo_id || '';
     // preenche select de módulos
     preencherSelectModulos('form-aula-modulo');
@@ -332,7 +349,9 @@ async function aulaExcluir(id) {
 
 function aulaNovo() {
     _aulasEditId = null;
-    document.getElementById('form-aula').reset();
+    const f = document.getElementById('form-aula');
+    f.reset();
+    f.turma.value = _turmaGlobal;
     preencherSelectModulos('form-aula-modulo');
     document.getElementById('modal-aula-title').textContent = 'Nova Aula';
     document.getElementById('modal-aula').classList.add('open');
@@ -341,8 +360,17 @@ function aulaNovo() {
 function preencherSelectModulos(selectId) {
     const sel = document.getElementById(selectId);
     if (!sel) return;
+    // Filtra módulos pela turma selecionada (ou pela turma da aula que está sendo editada)
+    let tFilt = _turmaGlobal;
+    if (_aulasEditId) {
+        const a = _aulas.find(x => x.id === _aulasEditId);
+        if (a) tFilt = a.turma || '2026A';
+    }
+
+    const modsFilt = _modulos.filter(m => (m.turma || '2026A') === tFilt);
+
     sel.innerHTML = `<option value="">— Sem módulo —</option>` +
-        _modulos.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+        modsFilt.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
     if (_aulasEditId) {
         const a = _aulas.find(x => x.id === _aulasEditId);
         if (a) sel.value = a.modulo_id;
@@ -364,6 +392,7 @@ async function aulaSalvarForm(e) {
                     hora_inicio: f.hora_inicio.value,
                     hora_fim: f.hora_fim.value,
                     modulo_id,
+                    turma: f.turma.value,
                     link_checkin: getLinkCheckin(_aulas[idx].id, _aulas[idx].codigo_dia)
                 };
                 await sbUpdate('aulas.csv', _aulasEditId, dados);
@@ -372,7 +401,15 @@ async function aulaSalvarForm(e) {
         } else {
             const id = genId();
             const codigo = gerarCodigoDia();
-            const nova = { id, data: f.data.value, hora_inicio: f.hora_inicio.value, hora_fim: f.hora_fim.value, modulo_id, codigo_dia: codigo, link_checkin: getLinkCheckin(id, codigo) };
+            const nova = { 
+                id, data: f.data.value, 
+                hora_inicio: f.hora_inicio.value, 
+                hora_fim: f.hora_fim.value, 
+                modulo_id, 
+                codigo_dia: codigo, 
+                turma: f.turma.value,
+                link_checkin: getLinkCheckin(id, codigo) 
+            };
             await ghAppendCsvLine('aulas.csv', nova);
             _aulas.push(nova);
         }
@@ -486,7 +523,9 @@ async function aulaImprimirPresentes(aulaId) {
         .map(p => p.aluno_id)
     );
 
-    var alunosOrdenados = _alunos.slice().sort(function(x, y) { return x.nome.localeCompare(y.nome); });
+    const tAula = a.turma || '2026A';
+    var alunosOrdenados = _alunos.filter(al => (al.turma || '2026A') === tAula)
+                                 .sort(function(x, y) { return x.nome.localeCompare(y.nome); });
     const presentes = alunosOrdenados.filter(al => presIds.has(al.id));
     const ausentes = alunosOrdenados.filter(al => !presIds.has(al.id));
 
@@ -591,8 +630,9 @@ async function aulaNotificarPresentes(aulaId) {
         return p.data_aula === a.data;
     });
 
+    const tAula = a.turma || '2026A';
     const jaPresentesIds = new Set(pres.map(p => p.aluno_id));
-    const alunosPresentes = _alunos.filter(al => jaPresentesIds.has(al.id) && al.email && al.email.trim() !== '');
+    const alunosPresentes = _alunos.filter(al => (al.turma || '2026A') === tAula && jaPresentesIds.has(al.id) && al.email && al.email.trim() !== '');
 
     if (alunosPresentes.length === 0) {
         toast('Nenhum aluno presente neste dia possui e-mail cadastrado.', 'warn');
@@ -666,7 +706,8 @@ function abrirModalEmailAula(aulaId) {
     const profNome = mod ? mod.professor : '-';
     const dataFmt = fmtDate(a.data);
 
-    _alunosParaEmail = _alunos.filter(al => al.email && al.email.trim() !== '');
+    const tAula = a.turma || '2026A';
+    _alunosParaEmail = _alunos.filter(al => (al.turma || '2026A') === tAula && al.email && al.email.trim() !== '');
 
     const inputAssunto = document.querySelector('#form-email-massa [name="assunto"]');
     const editor = document.getElementById('email-editor-html');

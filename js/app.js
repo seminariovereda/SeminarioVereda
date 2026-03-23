@@ -3,6 +3,20 @@
 // ============================================================
 
 let _currentDashAlunoId = null;
+let _turmaGlobal = localStorage.getItem('sv_turma_global') || '2026A';
+
+function changeTurmaGlobal(val) {
+    _turmaGlobal = val;
+    localStorage.setItem('sv_turma_global', val);
+    
+    // Recarregar a página atual
+    const activePage = document.querySelector('.page.active');
+    if (activePage) {
+        const pageId = activePage.id.replace('page-', '');
+        navigate(pageId, _currentDashAlunoId);
+    }
+}
+window.changeTurmaGlobal = changeTurmaGlobal;
 
 // ---- Router de páginas ----
 function navigate(page, param) {
@@ -87,6 +101,11 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (!admin) { showLogin(); return; }
         document.getElementById('nav-bar').style.display = '';
         document.getElementById('nav-admin-nome').textContent = admin.nome || 'Admin';
+        
+        // Sincroniza o seletor visual
+        const sel = document.getElementById('filt-turma-global');
+        if (sel) sel.value = _turmaGlobal;
+        
         navigate('alunos');
         return;
     }

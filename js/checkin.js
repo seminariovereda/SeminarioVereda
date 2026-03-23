@@ -195,9 +195,24 @@ async function renderFrequenciaAluno(aluno) {
   _respostas = _r;
   const hoje = new Date().toISOString().slice(0, 10);
 
-  const realizadas = aulas.filter(a => a.data <= hoje);
+  const realizadas = aulas.filter(a => a.data <= hoje && (a.turma || '2026A') === (aluno.turma || '2026A'));
   const minhas = presencas.filter(p => p.aluno_id === aluno.id);
-  const pctGeral = realizadas.length > 0 ? ((minhas.length / realizadas.length) * 100).toFixed(1) : 0;
+  
+  // De-duplica presenças válidas (sessões que já ocorreram) para o cálculo da porcentagem
+  const uniqueFiltradas = [];
+  const keys = new Set();
+  minhas.forEach(p => {
+    // Só conta se a aula já foi realizada (comparando pela data)
+    if (!realizadas.some(a => a.data === p.data_aula)) return;
+    
+    const key = `${p.data_aula}_${p.modulo_id || ''}`;
+    if (!keys.has(key)) {
+      keys.add(key);
+      uniqueFiltradas.push(p);
+    }
+  });
+
+  const pctGeral = realizadas.length > 0 ? ((uniqueFiltradas.length / realizadas.length) * 100).toFixed(1) : 0;
   const ringColor = parseFloat(pctGeral) >= 75 ? '#22c55e' : parseFloat(pctGeral) >= 50 ? '#f5c518' : '#ff4d6d';
 
   // Agrupar por módulo
@@ -206,7 +221,8 @@ async function renderFrequenciaAluno(aluno) {
     const mid = a.modulo_id || '_sem';
     if (!porMod[mid]) porMod[mid] = { total: 0, pres: 0 };
     porMod[mid].total++;
-    if (minhas.find(p => p.data_aula === a.data)) porMod[mid].pres++;
+    // Se há alguma presença (mesmo que seja de outro módulo na mesma data - embora não devesse)
+    if (uniqueFiltradas.find(p => p.data_aula === a.data && (p.modulo_id === a.modulo_id || !a.modulo_id))) porMod[mid].pres++;
   });
 
     wrap.innerHTML = `
@@ -242,7 +258,7 @@ async function renderFrequenciaAluno(aluno) {
       </svg>
       <div>
         <div style="font-size:1.1rem;font-weight:700">Frequência Geral</div>
-        <div class="text-sm text-muted">${minhas.length} presença${minhas.length !== 1 ? 's' : ''} de ${realizadas.length} aula${realizadas.length !== 1 ? 's' : ''}</div>
+        <div class="text-sm text-muted">${uniqueFiltradas.length} presença${uniqueFiltradas.length !== 1 ? 's' : ''} de ${realizadas.length} aula${realizadas.length !== 1 ? 's' : ''}</div>
         <div style="margin-top:6px">
           <span class="badge ${parseFloat(pctGeral) >= 75 ? 'badge-green' : parseFloat(pctGeral) >= 50 ? 'badge-gold' : 'badge-red'}">
             ${parseFloat(pctGeral) >= 75 ? '✅ Regular' : '⚠️ Atenção'}
@@ -302,7 +318,7 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas)}
 // ---- Lógica do Widget de Próxima Aula ----
 function gerarWidgetProximaAula(aulas, modulos, presencasAluno) {
   const hojeStr = new Date().toISOString().slice(0, 10);
-  const proximas = aulas.filter(a => a.data >= hojeStr).sort((a, b) => a.data.localeCompare(b.data));
+  const proximas = aulas.filter(a => a.data >= hojeStr && (a.turma || '2026A') === (aluno.turma || '2026A')).sort((a, b) => a.data.localeCompare(b.data));
   const pb = proximas[0];
 
   if (!pb) return ''; // Se não há aulas futuras cadastradas

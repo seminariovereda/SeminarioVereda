@@ -22,15 +22,26 @@ async function renderDashTurma() {
   await Promise.all([carregarAlunos(), carregarAulas(), carregarPresencas(), carregarModulos()]);
 
   const hoje = new Date().toISOString().slice(0, 10);
-  const aulasRealizadas = _aulas.filter(a => a.data <= hoje);
+  const aulasRealizadas = _aulas.filter(a => a.data <= hoje && (a.turma || '2026A') === _turmaGlobal);
   const totalAulas = aulasRealizadas.length;
-  const totalAlunos = _alunos.length;
+  const totalAlunos = _alunos.filter(a => (a.turma || '2026A') === _turmaGlobal).length;
 
-  // Filtra apenas presenças de aulas que já aconteceram e remove duplicatas (aluno + data)
-  const presValidas = _presencas.filter(p => aulasRealizadas.some(a => a.data === p.data_aula));
+  // Filtra apenas presenças de aulas que já aconteceram e remove duplicatas (aluno + data + módulo)
+  const presValidas = _presencas.filter(p => {
+    // Verifica se a aula pertence à turma
+    const aula = _aulas.find(a => a.data === p.data_aula && (a.modulo_id === p.modulo_id || (!a.modulo_id && !p.modulo_id)));
+    if (!aula || (aula.turma || '2026A') !== _turmaGlobal) return false;
+    
+    // Verifica se o aluno pertence à turma
+    const aluno = _alunos.find(al => al.id === p.aluno_id);
+    if (!aluno || (aluno.turma || '2026A') !== _turmaGlobal) return false;
+
+    return true;
+  });
   const uniquePres = new Set();
   const presFiltradas = presValidas.filter(p => {
-    const key = `${p.aluno_id}_${p.data_aula}`;
+    // Incluímos módulo no critério de unicidade para suportar múltiplas sessões no mesmo dia
+    const key = `${p.aluno_id}_${p.data_aula}_${p.modulo_id || ''}`;
     if (uniquePres.has(key)) return false;
     uniquePres.add(key);
     return true;
@@ -41,8 +52,9 @@ async function renderDashTurma() {
     ? ((totalPresCont / (totalAulas * totalAlunos)) * 100).toFixed(1)
     : 0;
 
-  // Frequência por aluno (ranking)
-  const freqAluno = _alunos.map(a => {
+  // Frequência por aluno (ranking) - apenas da turma atual
+  const alunosTurma = _alunos.filter(a => (a.turma || '2026A') === _turmaGlobal);
+  const freqAluno = alunosTurma.map(a => {
     const pres = presFiltradas.filter(p => p.aluno_id === a.id).length;
     var obj = Object.assign({}, a);
     obj.pres = pres;
@@ -50,8 +62,9 @@ async function renderDashTurma() {
     return obj;
   }).sort((a, b) => b.pres - a.pres);
 
-  // Frequência por módulo
-  const freqModulo = _modulos.map(m => {
+  // Frequência por módulo - apenas da turma atual
+  const modulosTurma = _modulos.filter(m => (m.turma || '2026A') === _turmaGlobal);
+  const freqModulo = modulosTurma.map(m => {
     const aulasMod = aulasRealizadas.filter(a => a.modulo_id === m.id);
     const totalAulasMod = aulasMod.length;
     if (totalAulasMod === 0) return Object.assign({ pct: '-' }, m);
@@ -61,9 +74,9 @@ async function renderDashTurma() {
     return Object.assign({ pct: ((presRec / possible) * 100).toFixed(1) + '%' }, m);
   }).filter(m => m.pct !== '-');
 
-  // Presenças por mês
+  // Presenças por mês (filtradas pela turma)
   const porMes = {};
-  _presencas.forEach(p => {
+  presFiltradas.forEach(p => {
     const mes = p.data_aula ? p.data_aula.slice(0, 7) : 'N/A';
     porMes[mes] = (porMes[mes] || 0) + 1;
   });
@@ -166,13 +179,14 @@ async function renderDashAluno(alunoId) {
   if (!aluno) { el.innerHTML = '<div class="text-center">Aluno não encontrado.</div>'; return; }
 
   const hoje = new Date().toISOString().slice(0, 10);
-  const aulasRealizadas = _aulas.filter(a => a.data <= hoje);
-  // Filtra e unique-fica presenças do aluno
+  const aulasRealizadas = _aulas.filter(a => a.data <= hoje && (a.turma || '2026A') === (aluno.turma || '2026A'));
+  // Filtra e de-duplica presenças do aluno (data + módulo)
   const uniqueKeys = new Set();
   const minhasPresencas = _presencas.filter(p => {
     if (p.aluno_id !== alunoId) return false;
+    // Só conta se há uma aula correspondente
     if (!aulasRealizadas.some(a => a.data === p.data_aula)) return false;
-    const key = `${p.aluno_id}_${p.data_aula}`;
+    const key = `${p.data_aula}_${p.modulo_id || ''}`;
     if (uniqueKeys.has(key)) return false;
     uniqueKeys.add(key);
     return true;
@@ -360,7 +374,7 @@ function toggleDashModuloDetalhes(moduloId) {
 
     const hoje = new Date().toISOString().slice(0, 10);
     const aulasMod = _aulas.filter(a => a.modulo_id === moduloId && a.data <= hoje).sort((a,b) => b.data.localeCompare(a.data));
-    const totalAlunos = _alunos.length;
+    const totalAlunos = _alunos.filter(al => (al.turma || '2026A') === _turmaGlobal).length;
 
     if (aulasMod.length === 0) {
         el.innerHTML = '<div class="text-muted">Nenhuma aula realizada neste módulo.</div>';

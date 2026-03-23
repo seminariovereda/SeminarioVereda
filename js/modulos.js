@@ -20,11 +20,12 @@ async function salvarModulos() {
 function renderModulos() {
     const grid = document.getElementById('modulos-grid');
     if (!grid) return;
-    if (_modulos.length === 0) {
-        grid.innerHTML = `<div class="card text-center text-muted" style="padding:40px;grid-column:1/-1">Nenhum módulo cadastrado.</div>`;
+    const rows = _modulos.filter(m => (m.turma || '2026A') === _turmaGlobal);
+    if (rows.length === 0) {
+        grid.innerHTML = `<div class="card text-center text-muted" style="padding:40px;grid-column:1/-1">Nenhum módulo cadastrado nesta turma.</div>`;
         return;
     }
-    grid.innerHTML = _modulos.map(m => `
+    grid.innerHTML = rows.map(m => `
     <div class="module-card">
       <div class="module-card-header">
         ${m.foto_prof_url
@@ -58,6 +59,7 @@ function moduloEditar(id) {
     const f = document.getElementById('form-modulo');
     f.nome.value = m.nome;
     f.professor.value = m.professor;
+    f.turma.value = m.turma || '2026A';
     f.foto_prof_url.value = m.foto_prof_url || '';
     
     // Atualiza preview
@@ -97,6 +99,7 @@ async function moduloExcluir(id) {
 function moduloNovoForm() {
     _modulosEditId = null;
     document.getElementById('form-modulo').reset();
+    document.getElementById('form-modulo').turma.value = _turmaGlobal; // Sugere a turma atual
     document.getElementById('modal-modulo-title').textContent = 'Novo Módulo';
     document.getElementById('modal-modulo').classList.add('open');
 }
@@ -118,7 +121,8 @@ async function moduloSalvarForm(e) {
             data_fim: f.data_fim.value,
             data_av1: f.data_av1.value,
             data_av2: f.data_av2.value,
-            data_av3: f.data_av3.value
+            data_av3: f.data_av3.value,
+            turma: f.turma.value
         };
         if (_modulosEditId) {
             await sbUpdate('modulos.csv', _modulosEditId, dados);
