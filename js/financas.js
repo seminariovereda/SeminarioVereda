@@ -57,9 +57,14 @@ function finRenderCards(mesRef) {
     if (!cards) return;
 
     const baseVal = getMensalidadePadrao();
-    const alunos = _alunos || [];
+    const alunos = (_alunos || []).filter(a => (a.turma || '2026A') === _turmaGlobal);
     const total = alunos.length;
-    const pagosMes = _pagamentos.filter(p => p.mes_ref === mesRef);
+    
+    // Filtra pagamentos apenas de alunos da turma selecionada no mês de referência
+    const pagosMes = _pagamentos.filter(p => {
+        const a = _alunos.find(x => x.id === p.aluno_id);
+        return p.mes_ref === mesRef && (a && (a.turma || '2026A') === _turmaGlobal);
+    });
     
     let arrecadado = 0;
     pagosMes.forEach(p => {
@@ -128,7 +133,10 @@ function finRenderGrafico() {
     const arrecadacaoPorMes = {};
     const baseVal = getMensalidadePadrao();
     _pagamentos.forEach(p => {
-        arrecadacaoPorMes[p.mes_ref] = (arrecadacaoPorMes[p.mes_ref] || 0) + parseFloat(p.valor || baseVal);
+        const a = _alunos.find(x => x.id === p.aluno_id);
+        if (a && (a.turma || '2026A') === _turmaGlobal) {
+            arrecadacaoPorMes[p.mes_ref] = (arrecadacaoPorMes[p.mes_ref] || 0) + parseFloat(p.valor || baseVal);
+        }
     });
 
     const meses = Object.keys(arrecadacaoPorMes).sort().slice(-12);
@@ -198,7 +206,7 @@ function finRenderGrafico() {
 function finRenderTabela(mesRef) {
     const tbody = document.getElementById('fin-tbody');
     if (!tbody) return;
-    const alunos = _alunos || [];
+    const alunos = (_alunos || []).filter(a => (a.turma || '2026A') === _turmaGlobal);
     const baseVal = getMensalidadePadrao();
 
     if (alunos.length === 0) {
@@ -261,8 +269,11 @@ function finRenderHistorico() {
 
     const porMes = {};
     _pagamentos.forEach(p => {
-        if (!porMes[p.mes_ref]) porMes[p.mes_ref] = [];
-        porMes[p.mes_ref].push(p);
+        const a = _alunos.find(x => x.id === p.aluno_id);
+        if (a && (a.turma || '2026A') === _turmaGlobal) {
+            if (!porMes[p.mes_ref]) porMes[p.mes_ref] = [];
+            porMes[p.mes_ref].push(p);
+        }
     });
 
     const meses = Object.keys(porMes).sort().reverse();
@@ -337,7 +348,11 @@ async function finRevogar(pagId, nomeAluno, mesRef) {
 function finExportarCsv() {
     const mesEl = document.getElementById('fin-mes');
     const mesRef = mesEl ? mesEl.value : '';
-    const pagsExport = mesRef ? _pagamentos.filter(p => p.mes_ref === mesRef) : _pagamentos;
+    const pagsExport = _pagamentos.filter(p => {
+        const a = _alunos.find(x => x.id === p.aluno_id);
+        const matchesMes = mesRef ? p.mes_ref === mesRef : true;
+        return matchesMes && (a && (a.turma || '2026A') === _turmaGlobal);
+    });
 
     if (pagsExport.length === 0) { toast('Nenhum dado para exportar.', 'warn'); return; }
 
