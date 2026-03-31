@@ -269,7 +269,7 @@ async function renderFrequenciaAluno(aluno) {
     
 ${renderAnunciosPortal(anuncios, modulos)}
 ${renderQuestionariosPortal(aluno, modulos)}
-${gerarWidgetProximaAula(aulas, modulos, minhas)}
+${gerarWidgetProximaAula(aulas, modulos, minhas, aluno)}
 
 
     <!-- Por módulo -->
@@ -316,7 +316,7 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas)}
 }
 
 // ---- Lógica do Widget de Próxima Aula ----
-function gerarWidgetProximaAula(aulas, modulos, presencasAluno) {
+function gerarWidgetProximaAula(aulas, modulos, presencasAluno, aluno) {
   const hojeStr = new Date().toISOString().slice(0, 10);
   const proximas = aulas.filter(a => a.data >= hojeStr && (a.turma || '2026A') === (aluno.turma || '2026A')).sort((a, b) => a.data.localeCompare(b.data));
   const pb = proximas[0];
