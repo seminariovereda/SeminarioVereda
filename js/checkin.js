@@ -294,6 +294,68 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas, aluno)}
       }).join('')}
     </div>
 
+    <!-- Boletim Notas -->
+    <div class="card" style="margin-bottom:20px">
+      <div style="font-weight:700;margin-bottom:14px">🎓 Meu Boletim (Notas)</div>
+      ${(() => {
+        const myMods = new Set([...Object.keys(porMod).filter(id => id !== '_sem'), ...notas.filter(n => n.aluno_id === aluno.id).map(n => n.modulo_id)]);
+        if (myMods.size === 0) return '<div class="text-center text-muted" style="padding:16px">Nenhum boletim disponível ainda.</div>';
+        return Array.from(myMods).map(mid => {
+          const mod = modulos.find(m => m.id === mid) || { nome: 'Módulo Desconhecido' };
+          const n = notas.find(x => x.aluno_id === aluno.id && x.modulo_id === mid) || { av1: '', av2: '', av3: '' };
+          
+          const hasAv1 = n.av1 !== '' && n.av1 !== undefined && n.av1 !== null;
+          const hasAv2 = n.av2 !== '' && n.av2 !== undefined && n.av2 !== null;
+          const av1 = hasAv1 ? parseFloat(n.av1) : 0;
+          const av2 = hasAv2 ? parseFloat(n.av2) : 0;
+          const av3 = (n.av3 !== '' && n.av3 !== undefined && n.av3 !== null) ? parseFloat(n.av3) : null;
+          
+          const temNotas = hasAv1 || hasAv2 || av3 !== null;
+          let mParcial = 0;
+          if (temNotas) mParcial = (av1 + (av2 * 2)) / 3;
+          let mFinal = mParcial;
+          let emRecup = false;
+          
+          if (temNotas && mParcial < 6) {
+              if (av3 !== null) mFinal = (mParcial + av3) / 2;
+              else emRecup = true;
+          }
+          
+          const status = !temNotas ? '<span class="text-muted">Aguardando</span>' : 
+                         (emRecup ? '<span class="badge badge-gold">Recup.</span>' : 
+                         (mFinal >= 6 ? '<span class="badge badge-green">Aprovado</span>' : '<span class="badge badge-red">Reprovado</span>'));
+          
+          return `
+            <div style="border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:12px; background:rgba(255,255,255,0.03)">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px">
+                <div style="font-weight:700; font-size:0.95rem; color:var(--primary-light)">${mod.nome}</div>
+                <div>${status}</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; text-align:center">
+                <div style="flex:1; background:rgba(0,0,0,0.2); padding:8px; border-radius:6px">
+                  <div class="text-muted text-xs" style="margin-bottom:4px">AV1</div>
+                  <div style="font-weight:600">${hasAv1 ? av1.toFixed(1) : '-'}</div>
+                </div>
+                <div style="flex:1; background:rgba(0,0,0,0.2); padding:8px; border-radius:6px">
+                  <div class="text-muted text-xs" style="margin-bottom:4px">AV2 (Peso 2)</div>
+                  <div style="font-weight:600">${hasAv2 ? av2.toFixed(1) : '-'}</div>
+                </div>
+                <div style="flex:1; background:rgba(0,0,0,0.2); padding:8px; border-radius:6px">
+                  <div class="text-muted text-xs" style="margin-bottom:4px">AV3 (Rec)</div>
+                  <div style="font-weight:600">${av3 !== null ? av3.toFixed(1) : '-'}</div>
+                </div>
+                <div style="flex:1; background:linear-gradient(135deg, rgba(124,92,252,0.1), transparent); border-left:2px solid var(--primary); padding:8px; border-radius:0 6px 6px 0">
+                  <div class="text-muted text-xs" style="margin-bottom:4px; font-weight:700; color:var(--primary-light)">Média Final</div>
+                  <div style="font-weight:800; font-size:1.1rem; color:${temNotas ? (mFinal >= 6 ? 'var(--success)' : 'var(--danger)') : 'inherit'}">
+                    ${temNotas ? mFinal.toFixed(1) : '-'}
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      })()}
+    </div>
+
     <!-- Últimas presenças -->
     <div class="card">
       <div style="font-weight:700;margin-bottom:12px">🎫 Últimas Presenças</div>
