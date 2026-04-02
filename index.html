@@ -112,39 +112,54 @@
             </div>
         </div>
 
-        <!-- ==================== LOGIN ADMIN ==================== -->
+        <!-- ==================== LOGIN ==================== -->
         <div id="page-login" class="page"
             style="display:none;align-items:center;justify-content:center;min-height:100vh;padding:24px">
             <div class="setup-card" style="max-width:400px;width:100%">
                 <div style="text-align:center;margin-bottom:28px">
                     <img src="icon.png" alt="Logo"
                         style="width:80px;height:80px;border-radius:12px;margin-bottom:10px;box-shadow:var(--glow);">
-                    <h2 style="font-size:1.4rem;font-weight:800;margin-top:10px">Área Administrativa</h2>
-                    <p class="text-sm text-muted" style="margin-top:4px">Seminário Vereda</p>
+                    <h2 style="font-size:1.6rem;font-weight:800;margin-top:10px">Acesso ao Sistema</h2>
+                    <p class="text-sm text-muted" style="margin-top:4px">Escolha seu tipo de acesso no Seminário Vereda</p>
                 </div>
+                
                 <form onsubmit="doLogin(event)">
                     <div class="form-group">
                         <label>Telefone</label>
                         <input type="tel" id="login-tel" placeholder="(99) 99999-9999" autocomplete="tel" autofocus
-                            inputmode="tel">
+                            inputmode="tel" style="font-size: 1rem; padding: 12px;">
                     </div>
                     <div class="form-group">
                         <label>Senha</label>
                         <div class="password-container">
-                            <input type="password" id="login-pw" placeholder="••••••••" autocomplete="current-password">
+                            <input type="password" id="login-pw" placeholder="••••••••" autocomplete="current-password" style="font-size: 1rem; padding: 12px;">
                             <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('login-pw', this)" title="Ver senha">👁️</button>
                         </div>
                     </div>
-                    <button type="submit" id="btn-login" class="btn btn-primary w-full"
-                        style="margin-top:8px">Entrar como Admin</button>
-                    <button type="button" id="btn-login-prof" class="btn btn-outline w-full" 
-                        style="margin-top:12px;border-color:var(--primary-light);color:var(--primary-light)"
-                        onclick="doLoginProfessor(event)">Entrar como Professor</button>
+
+                    <!-- Botões de Acesso -->
+                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 24px;">
+                        <button type="submit" id="btn-login" class="btn btn-primary w-full"
+                            style="padding: 14px; font-size: 1.05rem; justify-content: center;">
+                            Entrar como Admin
+                        </button>
+                        
+                        <button type="button" id="btn-login-prof" class="btn btn-outline w-full" 
+                            style="padding: 14px; font-size: 1.05rem; justify-content: center; border-color: var(--primary-light); color: var(--primary-light);"
+                            onclick="doLoginProfessor(event)">
+                            Entrar como Professor
+                        </button>
+
+                        <button type="button" class="btn btn-outline w-full" 
+                            style="padding: 14px; font-size: 1.05rem; justify-content: center; border-color: var(--gold); color: var(--gold);"
+                            onclick="window.location.hash='#portal'; window.location.reload();">
+                            Entrar como Aluno
+                        </button>
+                    </div>
                 </form>
-                <div style="text-align:center;margin-top:20px">
-                    <a href="#portal" style="color:var(--primary-light);font-size:0.85rem;text-decoration:none">
-                        Sou aluno → Acessar minha frequência
-                    </a>
+
+                <div style="text-align:center;margin-top:24px; font-size: 0.8rem; color: var(--text2);">
+                    Seminário Vereda &copy; 2026
                 </div>
             </div>
         </div>
