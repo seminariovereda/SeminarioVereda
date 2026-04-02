@@ -788,3 +788,114 @@ function execCmdEmail(command, value = null) {
     document.execCommand(command, false, value);
     document.getElementById('email-editor-html').focus();
 }
+
+// ---- Geração Inteligente de Calendário ----
+
+function abrirModalGerarCalendario() {
+    const sel = document.getElementById('gerar-cal-modulo');
+    if (!sel) return;
+
+    // Filtra módulos pela turma global
+    const modsFilt = _modulos.filter(m => (m.turma || '2026A') === _turmaGlobal && m.id !== 'mod_inaugural');
+
+    sel.innerHTML = `<option value="">— Selecione um módulo —</option>` +
+        modsFilt.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+
+    document.getElementById('modal-gerar-calendario-smart').classList.add('open');
+    document.getElementById('gerar-cal-info-datas').style.display = 'none';
+}
+window.abrirModalGerarCalendario = abrirModalGerarCalendario;
+
+function atualizarInfoDatasModulo() {
+    const mid = document.getElementById('gerar-cal-modulo').value;
+    const info = document.getElementById('gerar-cal-info-datas');
+    if (!mid) { info.style.display = 'none'; return; }
+
+    const mod = _modulos.find(m => m.id === mid);
+    if (mod && mod.data_inicio && mod.data_fim) {
+        document.getElementById('gerar-cal-inicio-txt').textContent = fmtDate(mod.data_inicio);
+        document.getElementById('gerar-cal-fim-txt').textContent = fmtDate(mod.data_fim);
+        info.style.display = 'block';
+    } else {
+        info.style.display = 'none';
+    }
+}
+window.atualizarInfoDatasModulo = atualizarInfoDatasModulo;
+
+async function gerarCalendarioSmart(e) {
+    e.preventDefault();
+    const f = e.target;
+    const mid = f.modulo_id.value;
+    const pularFeriados = f.pular_feriados.checked;
+
+    const mod = _modulos.find(m => m.id === mid);
+    if (!mod || !mod.data_inicio || !mod.data_fim) {
+        toast('Este módulo não possui datas de início e fim configuradas.', 'warn');
+        return;
+    }
+
+    const btn = document.getElementById('btn-submit-gerar-smart');
+    btn.disabled = true;
+    btn.textContent = 'Gerando...';
+
+    try {
+        const datas = [];
+        const d = new Date(mod.data_inicio + 'T00:00:00');
+        const dFim = new Date(mod.data_fim + 'T00:00:00');
+
+        // Avança até a primeira terça-feira
+        while (d.getDay() !== 2) d.setDate(d.getDate() + 1);
+
+        while (d <= dFim) {
+            const dataStr = d.toISOString().slice(0, 10);
+            
+            // Verifica feriado de 21 de Abril
+            const isTiradentes = dataStr.endsWith('-04-21');
+            
+            if (pularFeriados && isTiradentes) {
+                console.log('Pulando feriado de Tiradentes:', dataStr);
+            } else {
+                datas.push(dataStr);
+            }
+            
+            d.setDate(d.getDate() + 7);
+        }
+
+        const existentes = new Set(_aulas.filter(a => a.modulo_id === mid).map(a => a.data));
+        const novas = [];
+
+        for (const data of datas) {
+            if (!existentes.has(data)) {
+                const id = genId();
+                const codigo = gerarCodigoDia();
+                novas.push({
+                    id, data,
+                    hora_inicio: '19:30', hora_fim: '21:00',
+                    modulo_id: mid,
+                    codigo_dia: codigo,
+                    turma: _turmaGlobal,
+                    link_checkin: getLinkCheckin(id, codigo)
+                });
+            }
+        }
+
+        if (novas.length === 0) {
+            toast('Nenhuma aula nova para gerar neste período.', 'info');
+        } else {
+            for (const nova of novas) {
+                await ghAppendCsvLine('aulas.csv', nova);
+                _aulas.push(nova);
+            }
+            toast(`${novas.length} aulas geradas para o módulo ${mod.nome}! 🎉`, 'success');
+        }
+
+        document.getElementById('modal-gerar-calendario-smart').classList.remove('open');
+        renderAulas();
+    } catch (err) {
+        toast('Erro ao gerar: ' + err.message, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 Gerar Aulas do Módulo';
+    }
+}
+window.gerarCalendarioSmart = gerarCalendarioSmart;

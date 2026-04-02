@@ -264,7 +264,7 @@
                             <button id="btn-aulas-view-grid" class="btn btn-sm btn-outline" style="border:none" onclick="setAulasViewMode('grid')" title="Visualização em Cards">🗂️ Cards</button>
                             <button id="btn-aulas-view-list" class="btn btn-sm btn-primary" style="border:none" onclick="setAulasViewMode('list')" title="Visualização em Lista">📜 Lista</button>
                         </div>
-                        <button class="btn btn-outline" id="btn-gerar-cal" onclick="gerarCalendarioAuto()">📅 Gerar
+                        <button class="btn btn-outline" id="btn-gerar-cal" onclick="abrirModalGerarCalendario()">📅 Gerar
                             Calendário</button>
                         <button class="btn btn-primary" onclick="aulaNovo()">+ Nova Aula</button>
                     </div>
@@ -595,6 +595,34 @@
                     </div>
                     <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">📢 Publicar
                         Anúncio</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: GERAR CALENDÁRIO SMART ==================== -->
+        <div id="modal-gerar-calendario-smart" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+            <div class="modal">
+                <button class="modal-close" onclick="document.getElementById('modal-gerar-calendario-smart').classList.remove('open')">✕</button>
+                <div class="modal-title">📅 Gerar Calendário (Smart)</div>
+                <p class="text-sm text-muted mb-4">Escolha o módulo para gerar as aulas automaticamente com base em suas datas de início e fim.</p>
+                
+                <form id="form-gerar-cal-smart" onsubmit="gerarCalendarioSmart(event)">
+                    <div class="form-group">
+                        <label>Módulo *</label>
+                        <select name="modulo_id" id="gerar-cal-modulo" required onchange="atualizarInfoDatasModulo()">
+                            <option value="">— Selecione um módulo —</option>
+                        </select>
+                    </div>
+                    <div id="gerar-cal-info-datas" class="card" style="background:rgba(255,255,255,0.05); padding:10px; margin-bottom:15px; font-size:0.85rem; display:none">
+                        <div>📅 Período: <span id="gerar-cal-inicio-txt">-</span> até <span id="gerar-cal-fim-txt">-</span></div>
+                    </div>
+                    <div class="form-group" style="background:rgba(245,197,24,0.1); border:1px solid var(--gold); padding:10px; border-radius:var(--radius); margin-bottom:15px">
+                        <label class="flex items-center gap-2" style="cursor:pointer; color:var(--gold); font-weight:600">
+                            <input type="checkbox" name="pular_feriados" checked style="width:18px; height:18px">
+                            Pular Feriado de 21 de Abril (Tiradentes)
+                        </label>
+                    </div>
+                    <button type="submit" id="btn-submit-gerar-smart" class="btn btn-primary w-full" style="padding:12px">🚀 Gerar Aulas do Módulo</button>
                 </form>
             </div>
         </div>
