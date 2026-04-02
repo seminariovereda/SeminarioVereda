@@ -300,7 +300,7 @@ async function gerarCalendarioAuto() {
             const id = genId();
             const codigo = gerarCodigoDia();
             novas.push({ 
-                id, data: d, hora_inicio: '19:30', hora_fim: '21:00', 
+                id, data: d, hora_inicio: '19:30', hora_fim: '21:30', 
                 modulo_id: '', codigo_dia: codigo, 
                 link_checkin: getLinkCheckin(id, codigo),
                 turma: _turmaGlobal 
@@ -870,7 +870,7 @@ async function gerarCalendarioSmart(e) {
                 const codigo = gerarCodigoDia();
                 novas.push({
                     id, data,
-                    hora_inicio: '19:30', hora_fim: '21:00',
+                    hora_inicio: '19:30', hora_fim: '21:30',
                     modulo_id: mid,
                     codigo_dia: codigo,
                     turma: _turmaGlobal,
