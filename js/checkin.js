@@ -295,12 +295,16 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas, aluno)}
     </div>
 
     <!-- Boletim Notas -->
-    <div class="card" style="margin-bottom:20px">
-      <div style="font-weight:700;margin-bottom:14px">🎓 Meu Boletim (Notas)</div>
-      ${(() => {
+    <div class="card" style="margin-bottom:20px; padding:0; overflow:hidden">
+      <div onclick="toggleAccordion('acc-boletim')" style="padding:16px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02)">
+        <span style="font-weight:800; font-size:1.05rem">🎓 Meu Boletim (Notas)</span>
+        <span id="acc-boletim-icon" style="transition:transform 0.3s">▼</span>
+      </div>
+      <div id="acc-boletim" style="display:none; padding:0 16px 16px 16px; border-top:1px solid var(--border)">
+        ${(() => {
         const myMods = new Set([...Object.keys(porMod).filter(id => id !== '_sem'), ...notas.filter(n => n.aluno_id === aluno.id).map(n => n.modulo_id)]);
         if (myMods.size === 0) return '<div class="text-center text-muted" style="padding:16px">Nenhum boletim disponível ainda.</div>';
-        return Array.from(myMods).map(mid => {
+        return Array.from(myMods).map((mid, idx) => {
           const mod = modulos.find(m => m.id === mid) || { nome: 'Módulo Desconhecido' };
           const n = notas.find(x => x.aluno_id === aluno.id && x.modulo_id === mid) || { av1: '', av2: '', av3: '' };
           
@@ -325,41 +329,53 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas, aluno)}
                          (emRecup ? '<span class="badge badge-gold">Recup.</span>' : 
                          (mFinal >= 6 ? '<span class="badge badge-green">Aprovado</span>' : '<span class="badge badge-red">Reprovado</span>'));
           
+          const accId = `acc-mod-${mid}`;
+
           return `
-            <div style="border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:12px; background:rgba(255,255,255,0.03)">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px">
-                <div style="font-weight:700; font-size:0.95rem; color:var(--primary-light)">${mod.nome}</div>
-                <div>${status}</div>
+            <div style="margin-top:12px; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:rgba(0,0,0,0.15)">
+              <div onclick="toggleAccordion('${accId}')" style="padding:12px 14px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.03)">
+                <div style="font-weight:700; font-size:0.95rem; color:var(--primary-light); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:80%">${mod.nome}</div>
+                <div style="display:flex; align-items:center; gap:10px">
+                  ${status}
+                  <span id="${accId}-icon" style="font-size:0.8rem; transition:transform 0.3s">▼</span>
+                </div>
               </div>
-              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; text-align:center">
-                <div style="flex:1; background:rgba(0,0,0,0.2); padding:8px; border-radius:6px">
-                  <div class="text-muted text-xs" style="margin-bottom:4px">AV1</div>
-                  <div style="font-weight:600">${hasAv1 ? av1.toFixed(1) : '-'}</div>
-                </div>
-                <div style="flex:1; background:rgba(0,0,0,0.2); padding:8px; border-radius:6px">
-                  <div class="text-muted text-xs" style="margin-bottom:4px">AV2 (Peso 2)</div>
-                  <div style="font-weight:600">${hasAv2 ? av2.toFixed(1) : '-'}</div>
-                </div>
-                <div style="flex:1; background:rgba(0,0,0,0.2); padding:8px; border-radius:6px">
-                  <div class="text-muted text-xs" style="margin-bottom:4px">AV3 (Rec)</div>
-                  <div style="font-weight:600">${av3 !== null ? av3.toFixed(1) : '-'}</div>
-                </div>
-                <div style="flex:1; background:linear-gradient(135deg, rgba(124,92,252,0.1), transparent); border-left:2px solid var(--primary); padding:8px; border-radius:0 6px 6px 0">
-                  <div class="text-muted text-xs" style="margin-bottom:4px; font-weight:700; color:var(--primary-light)">Média Final</div>
-                  <div style="font-weight:800; font-size:1.1rem; color:${temNotas ? (mFinal >= 6 ? 'var(--success)' : 'var(--danger)') : 'inherit'}">
-                    ${temNotas ? mFinal.toFixed(1) : '-'}
+              <div id="${accId}" style="display:none; padding:14px; border-top:1px solid var(--border)">
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; text-align:center">
+                  <div style="flex:1; background:rgba(255,255,255,0.05); padding:8px; border-radius:6px">
+                    <div class="text-muted text-xs" style="margin-bottom:4px">AV1</div>
+                    <div style="font-weight:600">${hasAv1 ? av1.toFixed(1) : '-'}</div>
+                  </div>
+                  <div style="flex:1; background:rgba(255,255,255,0.05); padding:8px; border-radius:6px">
+                    <div class="text-muted text-xs" style="margin-bottom:4px">AV2 (p2)</div>
+                    <div style="font-weight:600">${hasAv2 ? av2.toFixed(1) : '-'}</div>
+                  </div>
+                  <div style="flex:1; background:rgba(255,255,255,0.05); padding:8px; border-radius:6px">
+                    <div class="text-muted text-xs" style="margin-bottom:4px">AV3 (Rec)</div>
+                    <div style="font-weight:600">${av3 !== null ? av3.toFixed(1) : '-'}</div>
+                  </div>
+                  <div style="flex:1; background:linear-gradient(135deg, rgba(124,92,252,0.15), transparent); border-left:2px solid var(--primary); padding:8px; border-radius:0 6px 6px 0">
+                    <div class="text-muted text-xs" style="margin-bottom:4px; font-weight:700; color:var(--primary-light)">Média Final</div>
+                    <div style="font-weight:800; font-size:1.1rem; color:${temNotas ? (mFinal >= 6 ? 'var(--success)' : 'var(--danger)') : 'inherit'}">
+                      ${temNotas ? mFinal.toFixed(1) : '-'}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>`;
         }).join('');
       })()}
+      </div>
     </div>
 
     <!-- Últimas presenças -->
-    <div class="card">
-      <div style="font-weight:700;margin-bottom:12px">🎫 Últimas Presenças</div>
-      ${minhas.length === 0
+    <div class="card" style="padding:0; overflow:hidden; margin-bottom:20px">
+      <div onclick="toggleAccordion('acc-presencas')" style="padding:16px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.02)">
+        <span style="font-weight:800; font-size:1.05rem">🎫 Últimas Presenças</span>
+        <span id="acc-presencas-icon" style="transition:transform 0.3s">▼</span>
+      </div>
+      <div id="acc-presencas" style="display:none; padding:8px 16px 16px 16px; border-top:1px solid var(--border)">
+        ${minhas.length === 0
       ? '<div class="text-center text-muted" style="padding:14px">Nenhuma presença registrada.</div>'
       : minhas.sort((a, b) => b.data_aula.localeCompare(a.data_aula)).slice(0, 8).map(p => {
         const mod = modulos.find(m => m.id === p.modulo_id);
@@ -371,6 +387,7 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas, aluno)}
             <code style="color:var(--gold);letter-spacing:3px;font-size:0.8rem">${p.ticket_codigo}</code>
           </div>`;
       }).join('')}
+      </div>
     </div>
 
     <button class="btn btn-outline w-full" style="margin-top:16px" onclick="renderPortalIdent('geral')">← Trocar usuário</button>
@@ -667,4 +684,21 @@ function enviarEmail(email, ticket, nome, data, hora) {
   const s = encodeURIComponent('Comprovante de Presença — Seminário Vereda');
   const b = encodeURIComponent(`Olá ${nome},\n\nPresença confirmada!\n📅 ${fmtDate(data)} às ${hora}\n🔑 Código: ${ticket}\n\nSeminário Vereda`);
   window.location.href = `mailto:${email}?subject=${s}&body=${b}`;
+}
+
+// ---- Função de Acordeão (Cortina) ----
+window.toggleAccordion = function(id) {
+  const el = document.getElementById(id);
+  const icon = document.getElementById(id + '-icon');
+  if (!el) return;
+
+  const isHidden = el.style.display === 'none' || el.style.display === '';
+  
+  if (isHidden) {
+    el.style.display = 'block';
+    if (icon) icon.style.transform = 'rotate(180deg)';
+  } else {
+    el.style.display = 'none';
+    if (icon) icon.style.transform = 'rotate(0deg)';
+  }
 }
