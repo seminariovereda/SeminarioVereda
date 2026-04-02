@@ -139,21 +139,21 @@
 
                     <!-- Botões de Acesso -->
                     <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 24px;">
-                        <button type="submit" id="btn-login" class="btn btn-primary w-full"
-                            style="padding: 14px; font-size: 1.05rem; justify-content: center;">
-                            Entrar como Admin
+                        <button type="button" class="btn btn-outline w-full" 
+                            style="padding: 14px; font-size: 1.05rem; justify-content: center; border-color: var(--gold); color: var(--gold);"
+                            onclick="window.location.hash='#portal'; window.location.reload();">
+                            Entrar como Aluno
                         </button>
-                        
+
                         <button type="button" id="btn-login-prof" class="btn btn-outline w-full" 
                             style="padding: 14px; font-size: 1.05rem; justify-content: center; border-color: var(--primary-light); color: var(--primary-light);"
                             onclick="doLoginProfessor(event)">
                             Entrar como Professor
                         </button>
 
-                        <button type="button" class="btn btn-outline w-full" 
-                            style="padding: 14px; font-size: 1.05rem; justify-content: center; border-color: var(--gold); color: var(--gold);"
-                            onclick="window.location.hash='#portal'; window.location.reload();">
-                            Entrar como Aluno
+                        <button type="submit" id="btn-login" class="btn btn-primary w-full"
+                            style="padding: 14px; font-size: 1.05rem; justify-content: center;">
+                            Entrar como Admin
                         </button>
                     </div>
                 </form>
