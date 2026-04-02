@@ -302,7 +302,7 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas, aluno)}
       </div>
       <div id="acc-boletim" style="display:none; padding:0 16px 16px 16px; border-top:1px solid var(--border)">
         ${(() => {
-        const myMods = new Set([...Object.keys(porMod).filter(id => id !== '_sem'), ...notas.filter(n => n.aluno_id === aluno.id).map(n => n.modulo_id)]);
+        const myMods = new Set([...Object.keys(porMod).filter(id => id !== '_sem' && id !== 'mod_inaugural'), ...notas.filter(n => n.aluno_id === aluno.id && n.modulo_id !== 'mod_inaugural').map(n => n.modulo_id)]);
         if (myMods.size === 0) return '<div class="text-center text-muted" style="padding:16px">Nenhum boletim disponível ainda.</div>';
         return Array.from(myMods).map((mid, idx) => {
           const mod = modulos.find(m => m.id === mid) || { nome: 'Módulo Desconhecido' };
