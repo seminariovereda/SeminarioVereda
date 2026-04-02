@@ -387,26 +387,42 @@ function gerarWidgetProximaAula(aulas, modulos, presencasAluno, aluno) {
 
   // Verifica se o aluno já marcou presença hoje
   const jaMarcou = presencasAluno.find(p => p.data_aula === pb.data);
-  if (jaMarcou) return ''; // Esconde se já confirmou
-
   const pMod = modulos.find(m => m.id === pb.modulo_id);
   const isHoje = pb.data === hojeStr;
 
   return `
-    <div class="card" style="margin-bottom:20px;border-color:var(--primary);background:linear-gradient(145deg, rgba(124,92,252,0.1), transparent)">
-      <div style="font-weight:700;margin-bottom:12px;color:var(--primary-light)">
-        ${isHoje ? '🟢 Aula Hoje!' : '📅 Próxima Aula'}
+    <div class="card" style="margin-bottom:20px;border-color:${isHoje ? 'var(--gold)' : 'var(--primary)'};background:linear-gradient(145deg, ${isHoje ? 'rgba(245,197,24,0.08)' : 'rgba(124,92,252,0.08)'}, transparent)">
+      <div style="font-weight:800;margin-bottom:12px;color:${isHoje ? 'var(--gold)' : 'var(--primary-light)'};display:flex;justify-content:space-between;align-items:center">
+        <span>${isHoje ? '🟢 Aula de Hoje' : '📅 Próxima Aula'}</span>
+        ${jaMarcou ? '<span class="badge badge-green">✅ Presença Registrada</span>' : ''}
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-        <div>
-          <div style="font-size:1.1rem;font-weight:600">${fmtDate(pb.data)}</div>
-          <div class="text-sm text-muted">${pb.hora_inicio || '19:30'} às ${pb.hora_fim || '21:00'}</div>
-          <div class="text-sm" style="color:var(--text2);margin-top:2px">${pMod ? pMod.nome : 'Sem disciplina'}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:180px">
+          <div style="font-size:1.1rem;font-weight:700">${fmtDate(pb.data)}</div>
+          <div class="text-sm text-muted" style="margin-bottom:8px">🕒 ${pb.hora_inicio || '19:30'} às ${pb.hora_fim || '21:00'}</div>
+          
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+             ${pMod && pMod.foto_prof_url 
+               ? `<img src="${pMod.foto_prof_url}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--border)">`
+               : `<div style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:var(--text2)">👨‍🏫</div>`
+             }
+             <div>
+                <div style="font-weight:600;font-size:0.95rem">${pMod ? pMod.nome : 'Sem disciplina'}</div>
+                <div class="text-xs text-muted">Prof. ${pMod ? pMod.professor : 'A definir'}</div>
+             </div>
+          </div>
         </div>
-        <button class="btn ${isHoje ? 'btn-primary' : 'btn-outline'}" style="flex-grow:1" 
-          onclick="tentarCheckinProximaAula('${pb.id}', '${pb.data}', '${pb.hora_inicio || '19:30'}', '${pb.hora_fim || '21:00'}', '${pb.codigo_dia}')">
-          ✅ Marcar Presença
-        </button>
+        ${!jaMarcou && isHoje ? `
+          <button class="btn btn-primary" style="align-self:center;padding:12px 20px" 
+            onclick="tentarCheckinProximaAula('${pb.id}', '${pb.data}', '${pb.hora_inicio || '19:30'}', '${pb.hora_fim || '21:00'}', '${pb.codigo_dia}')">
+            ✅ Confirmar Presença
+          </button>
+        ` : ''}
+        ${!isHoje ? `
+           <div class="text-xs text-muted" style="align-self:center;background:rgba(255,255,255,0.05);padding:8px;border-radius:8px;max-width:120px;text-align:center">
+              Check-in disponível no dia da aula
+           </div>
+        ` : ''}
       </div>
     </div>
   `;

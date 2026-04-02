@@ -37,6 +37,7 @@
                 </div>
                 <button class="nav-btn" data-page="alunos" onclick="navigate('alunos')">👥 Alunos</button>
                 <button class="nav-btn" data-page="modulos" onclick="navigate('modulos')">📖 Módulos</button>
+                <button class="nav-btn" data-page="professores" onclick="navigate('professores')">👨‍🏫 Profs</button>
                 <button class="nav-btn" data-page="aulas" onclick="navigate('aulas')">📅 Aulas</button>
                 <button class="nav-btn" data-page="notas" onclick="navigate('notas')">📝 Notas</button>
                 <button class="nav-btn" data-page="anuncios" onclick="navigate('anuncios')">📢 Anúncios</button>
@@ -135,7 +136,10 @@
                         </div>
                     </div>
                     <button type="submit" id="btn-login" class="btn btn-primary w-full"
-                        style="margin-top:8px">Entrar</button>
+                        style="margin-top:8px">Entrar como Admin</button>
+                    <button type="button" id="btn-login-prof" class="btn btn-outline w-full" 
+                        style="margin-top:12px;border-color:var(--primary-light);color:var(--primary-light)"
+                        onclick="doLoginProfessor(event)">Entrar como Professor</button>
                 </form>
                 <div style="text-align:center;margin-top:20px">
                     <a href="#portal" style="color:var(--primary-light);font-size:0.85rem;text-decoration:none">
@@ -143,6 +147,11 @@
                     </a>
                 </div>
             </div>
+        </div>
+
+        <!-- ==================== PAINEL DO PROFESSOR ==================== -->
+        <div id="page-professor" class="page professor-layout">
+            <div class="text-center text-muted" style="padding:40px">Carregando painel do professor...</div>
         </div>
 
         <!-- ==================== PORTAL ALUNO (público) ==================== -->
@@ -214,6 +223,32 @@
                 </div>
                 <div id="modulos-grid" class="grid-3">
                     <div class="text-center text-muted" style="padding:40px;grid-column:1/-1">Carregando...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PROFESSORES (ADMIN) ==================== -->
+        <div id="page-professores" class="page">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">👨‍🏫 <span>Professores</span></h2>
+                    <button class="btn btn-primary" onclick="professorNovoForm()">+ Novo Professor</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Foto</th>
+                                <th>Nome</th>
+                                <th>Telefone</th>
+                                <th>E-mail</th>
+                                <th style="text-align:center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="professores-tbody">
+                            <tr><td colspan="5" class="text-center text-muted">Carregando...</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -355,6 +390,29 @@
                 <div id="anuncios-lista">
                     <div class="text-center text-muted" style="padding:40px">Carregando anúncios...</div>
                 </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL: PROFESSOR ==================== -->
+        <div id="modal-professor" class="modal-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+            <div class="modal">
+                <button class="modal-close" onclick="document.getElementById('modal-professor').classList.remove('open')">✕</button>
+                <div class="modal-title" id="modal-professor-title">Novo Professor</div>
+                <form id="form-professor" onsubmit="professorSalvarForm(event)">
+                    <div class="form-group"><label>Nome completo *</label><input name="nome" placeholder="Nome do prof" required></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Telefone</label><input name="telefone" type="tel" placeholder="(99) 99999-9999"></div>
+                        <div class="form-group"><label>E-mail</label><input name="email" type="email" placeholder="professor@email.com"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Foto do Professor</label>
+                        <input type="file" accept="image/*" onchange="sbUploadFotoInput(this, 'foto_url_prof_modal')">
+                        <input name="foto_url" id="foto_url_prof_modal" type="hidden">
+                        <div id="foto_url_prof_modal_preview" class="text-xs text-muted" style="margin-top:4px"></div>
+                    </div>
+                    <div class="form-group"><label>Senha de Acesso</label><input name="senha" type="password" placeholder="Defina a senha"></div>
+                    <button type="submit" class="btn btn-primary w-full" style="margin-top:8px">Salvar Professor</button>
+                </form>
             </div>
         </div>
 
@@ -779,6 +837,7 @@
         <script src="js/anuncios.js?v=12.0"></script>
         <script src="js/questionarios.js?v=12.0"></script>
         <script src="js/turmas.js?v=13.0"></script>
+        <script src="js/professores.js?v=1.0"></script>
         <script src="js/app.js?v=13.0"></script>
 
         <script>

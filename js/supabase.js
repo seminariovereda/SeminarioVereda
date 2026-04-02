@@ -20,6 +20,7 @@ const SB_TABLES = {
     'questionarios.csv':    'questionarios',
     'respostas.csv':        'respostas',
     'turmas.csv':           'turmas',
+    'professores.csv':      'professores',
 };
 
 // ── Cabeçalho padrão para todas as requisições ──────────────

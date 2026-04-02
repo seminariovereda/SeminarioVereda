@@ -165,3 +165,20 @@ ALTER TABLE public.turmas ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acesso Publico" ON public.turmas;
 CREATE POLICY "Acesso Publico" ON public.turmas FOR ALL USING (true) WITH CHECK (true);
 
+-- 13. Professores
+CREATE TABLE IF NOT EXISTS public.professores (
+    id TEXT PRIMARY KEY,
+    nome TEXT,
+    telefone TEXT,
+    email TEXT,
+    foto_url TEXT,
+    senha TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.modulos ADD COLUMN IF NOT EXISTS professor_id TEXT;
+
+ALTER TABLE public.professores ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acesso Publico" ON public.professores;
+CREATE POLICY "Acesso Publico" ON public.professores FOR ALL USING (true) WITH CHECK (true);
+

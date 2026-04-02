@@ -40,13 +40,15 @@ function navigate(page, param) {
 
     if (page === 'alunos') carregarAlunos().then(renderAlunos);
     else if (page === 'modulos') carregarModulos().then(renderModulos);
+    else if (page === 'professores') carregarProfessores().then(renderProfessores);
     else if (page === 'aulas') Promise.all([carregarModulos(), carregarAulas(), carregarAlunos(true), carregarPresencas()]).then(renderAulas);
     else if (page === 'financas') initFinancas();
-    else if (page === 'notas') renderNotas();
+    else if (page === 'notas') renderNotas(param);
     else if (page === 'dash-turma') renderDashTurma();
     else if (page === 'anuncios') Promise.all([carregarModulos(), carregarAnuncios()]).then(renderAnunciosAdmin);
     else if (page === 'dash-aluno') { _currentDashAlunoId = param; renderDashAluno(param); }
     else if (page === 'admins') { carregarAdmins().then(renderAdmins); }
+    else if (page === 'professor') { renderDashProfessor(); }
 }
 
 // ---- Login de Admin (telefone + senha) ----
@@ -80,7 +82,7 @@ async function doLogin(e) {
     } catch (err) {
         toast('Erro ao verificar: ' + err.message, 'error');
     } finally {
-        btn.disabled = false; btn.textContent = 'Entrar';
+        btn.disabled = false; btn.textContent = 'Entrar como Admin';
     }
 }
 
@@ -90,9 +92,20 @@ function doLogout() {
     showLogin();
 }
 
-// ---- Roteamento: Portal Aluno vs Admin ----
+// ---- Roteamento: Portal Aluno vs Admin vs Professor ----
 function checkPortalRoute() {
     const hash = window.location.hash;
+    
+    // Rota do Professor
+    if (hash === '#professor') {
+        if (!isProfessorLoggedIn()) { window.location.hash = '#login'; return true; }
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-professor').classList.add('active');
+        document.getElementById('nav-bar').style.display = 'none';
+        renderDashProfessor();
+        return true;
+    }
+
     if (!hash || hash === '' || hash.startsWith('#checkin') || hash.startsWith('#aluno') || hash.startsWith('#portal')) {
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         document.getElementById('page-portal').classList.add('active');

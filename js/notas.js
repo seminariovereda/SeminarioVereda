@@ -12,14 +12,28 @@ async function carregarNotas(refresh = false) {
     return _notas;
 }
 
-async function renderNotas() {
+async function renderNotas(moduloId = null) {
     await carregarModulos();
     const sel = document.getElementById('notas-filtro-modulo');
     if (!sel) return;
-    const currentVal = sel.value;
+
+    // Se for professor, filtrar apenas os módulos dele
+    let modsFilt = _modulos.filter(m => m.id !== 'mod_inaugural');
+    const prof = getProfessorSession();
+    if (prof) {
+        modsFilt = modsFilt.filter(m => m.professor_id === prof.id || m.professor === prof.nome);
+    }
+
     sel.innerHTML = '<option value="">Selecione um módulo...</option>' +
-        _modulos.filter(m => m.id !== 'mod_inaugural').map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
-    sel.value = currentVal;
+        modsFilt.map(m => `<option value="${m.id}">${m.nome}</option>`).join('');
+    
+    if (moduloId) {
+        sel.value = moduloId;
+        notasCarregarModulo();
+    } else {
+        sel.value = "";
+        notasCarregarModulo();
+    }
 }
 
 async function notasCarregarModulo() {
