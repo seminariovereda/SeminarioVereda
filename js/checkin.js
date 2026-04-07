@@ -282,14 +282,15 @@ ${gerarWidgetProximaAula(aulas, modulos, minhas, aluno)}
         const mpct = v.total > 0 ? ((v.pres / v.total) * 100).toFixed(0) : 0;
         const cor = parseInt(mpct) >= 75 ? 'var(--success)' : parseInt(mpct) >= 50 ? 'var(--gold)' : 'var(--danger)';
         return `
-          <div style="margin-bottom:14px">
+          <div style="margin-bottom:14px; background: rgba(255,255,255,0.02); padding: 10px; border-radius: var(--radius-sm);">
             <div style="display:flex;justify-content:space-between;font-size:0.88rem;margin-bottom:5px">
               <span style="font-weight:500">${mod.nome}</span>
               <span style="color:${cor};font-weight:700">${mpct}% <span class="text-muted" style="font-weight:400">(${v.pres}/${v.total})</span></span>
             </div>
-            <div style="background:rgba(255,255,255,0.07);border-radius:4px;height:7px">
+            <div style="background:rgba(255,255,255,0.07);border-radius:4px;height:7px;margin-bottom:6px">
               <div style="background:${cor};height:7px;border-radius:4px;width:${mpct}%;transition:width 0.6s ease"></div>
             </div>
+            ${mod.descricao ? `<div class="text-xs text-muted" style="margin-top:8px; line-height: 1.4;">${mod.descricao}</div>` : ''}
           </div>`;
       }).join('')}
     </div>

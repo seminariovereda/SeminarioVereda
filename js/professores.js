@@ -146,6 +146,7 @@ async function renderDashProfessor() {
                     </div>
                     <div class="flex gap-2">
                         <button class="btn btn-primary btn-sm" onclick="aulaVerPresentes('${a.id}')">👥 Chamada</button>
+                        <button class="btn btn-outline btn-sm" onclick="openQuestaoManager('${a.id}')" title="Trabalhos e Questionários">📝 Trabalhos</button>
                         <button class="btn btn-outline btn-sm" onclick="aulaEnviarWpp('${link}','${a.data}')" title="Enviar QR/Link no WhatsApp">🟢</button>
                     </div>
                 </div>
