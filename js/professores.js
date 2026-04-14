@@ -17,11 +17,38 @@ async function carregarProfessores(refresh = false) {
 async function loginProfessor(tel, senha) {
     const professores = await carregarProfessores();
     const telClean = tel.replace(/\D/g, '');
+    
     const prof = professores.find(p => {
         const pTel = (p.telefone || '').replace(/\D/g, '');
-        return pTel === telClean && p.senha === senha;
+        return pTel === telClean;
     });
-    return prof || null;
+    if (!prof) return null;
+
+    // Verifica se senha é hash (64 chars = sha256) ou texto plano
+    if (prof.senha && prof.senha.length === 64) {
+        // Usa hash moderno
+        try {
+            const hash = await sha256(senha + prof.id);
+            if (hash === prof.senha) return prof;
+        } catch (e) {
+            console.warn('Hash falhou:', e);
+        }
+        return null;
+    } else {
+        // Fallback: texto plano (senhas antigas) - migra automaticamente
+        if (prof.senha === senha) {
+            // Migra para hash
+            const novoHash = await sha256(senha + prof.id);
+            try {
+                await sbUpdate('professores.csv', prof.id, { senha: novoHash });
+                prof.senha = novoHash;
+            } catch (e) {
+                console.warn('Migração de senha falhou:', e);
+            }
+            return prof;
+        }
+        return null;
+    }
 }
 
 function setProfessorSession(prof) {
@@ -259,15 +286,21 @@ async function professorExcluir(id) {
 async function professorSalvarForm(e) {
     e.preventDefault();
     const f = document.getElementById('form-professor');
+    const senhaInput = f.senha.value.trim();
+    
     const dados = {
         nome: f.nome.value.trim(),
         telefone: f.telefone.value.trim(),
         email: f.email.value.trim(),
-        foto_url: f.foto_url.value.trim(),
-        senha: f.senha.value.trim()
+        foto_url: f.foto_url.value.trim()
     };
 
     if (!dados.nome) return toast('Nome é obrigatório.', 'warn');
+
+    // Hasheia a senha se fornecida (nova ou alterada)
+    if (senhaInput) {
+        dados.senha = await sha256(senhaInput + (_professoresEditId || 'novo'));
+    }
 
     const btn = f.querySelector('[type=submit]');
     btn.disabled = true;
@@ -278,9 +311,11 @@ async function professorSalvarForm(e) {
             const idx = _professores.findIndex(p => p.id === _professoresEditId);
             if (idx >= 0) Object.assign(_professores[idx], dados);
         } else {
-            const novo = Object.assign({ id: genId() }, dados);
-            await ghAppendCsvLine('professores.csv', novo);
-            _professores.push(novo);
+            const novoId = genId();
+            dados.id = novoId;
+            dados.senha = await sha256(senhaInput + novoId);
+            await ghAppendCsvLine('professores.csv', dados);
+            _professores.push(dados);
         }
         toast('Professor salvo! 🎉', 'success');
         document.getElementById('modal-professor').classList.remove('open');

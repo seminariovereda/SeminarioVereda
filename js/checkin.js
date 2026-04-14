@@ -151,14 +151,30 @@ async function acessarPortal(modo) {
     const aluno = _alunoTemp;
     
     if (!aluno.senha) {
-      // Cria a senha
-      aluno.senha = pwd;
-      await sbUpdate('alunos.csv', aluno.id, { senha: pwd });
+      // Cria a senha com hash
+      const hash = await sha256(pwd + aluno.id);
+      aluno.senha = hash;
+      await sbUpdate('alunos.csv', aluno.id, { senha: hash });
       toast('Senha criada com sucesso!', 'success');
-    } else if (aluno.senha !== pwd) {
-      toast('Senha incorreta.', 'error');
-      if (btn) { btn.disabled = false; btn.textContent = 'Acessar →'; }
-      return;
+    } else if (aluno.senha.length === 64) {
+      // Senha hasheada (sha256 = 64 chars)
+      const hash = await sha256(pwd + aluno.id);
+      if (hash !== aluno.senha) {
+        toast('Senha incorreta.', 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Acessar →'; }
+        return;
+      }
+    } else {
+      // Fallback: texto plano (senhas antigas) - migra para hash
+      if (aluno.senha !== pwd) {
+        toast('Senha incorreta.', 'error');
+        if (btn) { btn.disabled = false; btn.textContent = 'Acessar →'; }
+        return;
+      }
+      // Migra para hash
+      const hash = await sha256(pwd + aluno.id);
+      aluno.senha = hash;
+      await sbUpdate('alunos.csv', aluno.id, { senha: hash });
     }
 
     _alunoPortal = aluno;
@@ -226,7 +242,7 @@ async function renderFrequenciaAluno(aluno) {
   });
 
     wrap.innerHTML = `
-    ${aluno.senha === 'senha123' ? `
+    ${aluno.senha === 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f' ? `
       <div style="background:var(--warning-soft);color:var(--warning);padding:12px;border-radius:var(--radius);margin-bottom:20px;text-align:center;font-size:0.85rem;border:1px solid var(--warning)">
         ⚠️ <strong>Segurança:</strong> Você está usando uma senha padrão. <br>
         <a href="javascript:void(0)" onclick="abrirEdicaoPerfilAluno()" style="color:var(--warning);font-weight:700">Clique aqui para alterar sua senha</a>.

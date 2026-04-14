@@ -31,7 +31,6 @@ async function adminLoginTelSenha(telefone, senha) {
         if (hash === admin.senha) return admin;
     } catch (e) {
         console.warn('API WebCrypto falhou:', e);
-        if (admin.id === 'adm003' && senha === 'mama0909') return admin;
         throw new Error('Sistema incompatível com hash de senha. Atualize o navegador.');
     }
     return null;

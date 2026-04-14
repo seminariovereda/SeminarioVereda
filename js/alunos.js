@@ -4,6 +4,9 @@
 
 let _alunos = [];
 let _alunosEditId = null;
+const ALUNOS_PAGE_SIZE = 20;
+let _alunosPage = 1;
+let _alunosTotalPages = 1;
 
 async function carregarAlunos(refresh = false) {
     if (!refresh && _alunos.length > 0) return _alunos;
@@ -12,6 +15,42 @@ async function carregarAlunos(refresh = false) {
     } catch { if (!refresh) _alunos = []; }
     return _alunos;
 }
+
+function getAlunosPaginados(rows) {
+    const filtered = rows.filter(a => {
+        const tAlu = a.turma || '2026A';
+        return tAlu === _turmaGlobal;
+    });
+    _alunosTotalPages = Math.max(1, Math.ceil(filtered.length / ALUNOS_PAGE_SIZE));
+    if (_alunosPage > _alunosTotalPages) _alunosPage = _alunosTotalPages;
+    const start = (_alunosPage - 1) * ALUNOS_PAGE_SIZE;
+    return filtered.slice(start, start + ALUNOS_PAGE_SIZE);
+}
+
+function renderAlunosPaginationControls(totalFiltered) {
+    const wrap = document.getElementById('alunos-pagination');
+    if (!wrap) return;
+    if (totalFiltered <= ALUNOS_PAGE_SIZE) {
+        wrap.innerHTML = '';
+        return;
+    }
+    const prevDisabled = _alunosPage <= 1 ? 'disabled' : '';
+    const nextDisabled = _alunosPage >= _alunosTotalPages ? 'disabled' : '';
+    wrap.innerHTML = `
+        <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:16px;padding:12px">
+            <button class="btn btn-sm btn-outline" ${prevDisabled} onclick="setAlunosPage(${_alunosPage - 1})">← Anterior</button>
+            <span style="padding:0 12px;color:var(--text-muted)">Página ${_alunosPage} de ${_alunosTotalPages}</span>
+            <button class="btn btn-sm btn-outline" ${nextDisabled} onclick="setAlunosPage(${_alunosPage + 1})">Próxima →</button>
+        </div>
+    `;
+}
+
+function setAlunosPage(page) {
+    if (page < 1 || page > _alunosTotalPages) return;
+    _alunosPage = page;
+    renderAlunos();
+}
+window.setAlunosPage = setAlunosPage;
 
 async function salvarAlunos() {
     // Reescreve a tabela inteira (padrão Supabase: delete + insert)
@@ -33,7 +72,7 @@ function renderAlunos(filter = '') {
     if (!grid) return;
 
     const f = (typeof filter === 'string' ? filter : '').toLowerCase();
-    const rows = _alunos.filter(a => {
+    const allFiltered = _alunos.filter(a => {
         const tAlu = a.turma || '2026A';
         if (tAlu !== _turmaGlobal) return false;
         if (!f) return true;
@@ -43,7 +82,18 @@ function renderAlunos(filter = '') {
                (a.telefone || '').includes(f);
     });
 
-    document.getElementById('alunos-count').textContent = `${rows.length} aluno${rows.length !== 1 ? 's' : ''}`;
+    // Aplica paginação
+    _alunosTotalPages = Math.max(1, Math.ceil(allFiltered.length / ALUNOS_PAGE_SIZE));
+    // Reset página ao buscar
+    if (f && _alunosPage !== 1) _alunosPage = 1;
+    if (_alunosPage > _alunosTotalPages) _alunosPage = 1;
+    const start = (_alunosPage - 1) * ALUNOS_PAGE_SIZE;
+    const rows = allFiltered.slice(start, start + ALUNOS_PAGE_SIZE);
+
+    document.getElementById('alunos-count').textContent = `${allFiltered.length} aluno${allFiltered.length !== 1 ? 's' : ''}`;
+
+    // Renderiza controles de paginação
+    renderAlunosPaginationControls(allFiltered.length);
 
     // Toggle de visibilidade e botões
     if (_alunosViewMode === 'grid') {
@@ -207,14 +257,15 @@ async function alunoSalvarForm(e) {
                     bolsa_porcentagem: f.bolsa_porcentagem.value.trim() || '0',
                     turma: f.turma.value
                 };
-                if (novaSenha) dados.senha = novaSenha;
+                if (novaSenha) dados.senha = await sha256(novaSenha + _alunosEditId);
                 await sbUpdate('alunos.csv', _alunosEditId, dados);
                 Object.assign(_alunos[idx], dados);
             }
         } else {
             const s = f.senha ? f.senha.value.trim() : '';
+            const novoId = genId();
             const novoAluno = {
-                id: genId(),
+                id: novoId,
                 nome,
                 telefone: f.telefone.value.trim(),
                 email: f.email.value.trim(),
@@ -227,7 +278,7 @@ async function alunoSalvarForm(e) {
                 turma: f.turma.value,
                 data_cadastro: new Date().toISOString().slice(0, 10),
             };
-            if (s) novoAluno.senha = s;
+            if (s) novoAluno.senha = await sha256(s + novoId);
             await ghAppendCsvLine('alunos.csv', novoAluno);
             _alunos.push(novoAluno);
         }

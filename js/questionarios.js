@@ -128,7 +128,7 @@ function renderEditorQuestoes() {
                         <div class="flex gap-2 items-center" style="margin-bottom:8px">
                             <div style="font-weight:800; width:22px; color:var(--primary-light)">${String.fromCharCode(65 + oIdx)})</div>
                             <input type="radio" name="correct_${q.id}" ${q.correta === oIdx ? 'checked' : ''} onclick="_currentEditorQuestoes[${idx}].correta = ${oIdx}; renderEditorQuestoes()">
-                            <input type="text" style="flex:1" value="${String(opt||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value">
+                            <input type="text" style="flex:1; min-width: 300px;" value="${String(opt||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value">
                             <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes[${idx}].opcoes.splice(${oIdx}, 1); renderEditorQuestoes()">✕</button>
                         </div>
                     `).join('')}
