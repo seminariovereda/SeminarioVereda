@@ -409,6 +409,14 @@ function abrirQuestionarioAluno(qId) {
     const q = _questionarios.find(x => x.id === qId);
     if (!q) return;
 
+    // Verificar se o aluno já respondeu este questionário
+    const jaResp = _respostas.find(r => r.questionario_id === qId && r.aluno_id === _alunoPortal.id);
+    if (jaResp) {
+        alert('Você já enviou este trabalho anteriormente!\nSua nota: ' + jaResp.nota);
+        renderFrequenciaAluno(_alunoPortal);
+        return;
+    }
+
     const wrap = document.getElementById('portal-content');
     const questoes = JSON.parse(q.questoes_json || '[]');
 
@@ -573,6 +581,14 @@ async function enviarRespostaAluno(e, qId) {
     e.preventDefault();
     const q = _questionarios.find(x => x.id === qId);
     if (!q) return;
+
+    // Verificar se o aluno já respondeu este questionário
+    const respostaExistente = _respostas.find(r => r.questionario_id === qId && r.aluno_id === _alunoPortal.id);
+    if (respostaExistente) {
+        alert('Você já enviou este trabalho anteriormente!');
+        renderFrequenciaAluno(_alunoPortal);
+        return;
+    }
 
     const btn = e.target.querySelector('button');
     btn.disabled = true; btn.textContent = '⏳ Enviando...';
