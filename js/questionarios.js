@@ -44,6 +44,12 @@ let _currentEditorQuestoes = [];
 async function openQuestaoManager(aulaId) {
     const aula = _aulas.find(a => a.id === aulaId);
     if (!aula) return;
+    
+    // Garantir que módulos estejam carregados
+    if (typeof _modulos !== 'undefined' && _modulos.length === 0) {
+        try { _modulos = await ghRawGet('modulos.csv'); } catch {}
+    }
+    
     const mod = _modulos.find(m => m.id === aula.modulo_id);
     
     // Verificar se é professor logado e se tem acesso a este módulo
@@ -63,16 +69,23 @@ async function openQuestaoManager(aulaId) {
     document.getElementById('q-manager-title').textContent = `Trabalhos: Aula em ${fmtDate(aula.data)} (${mod ? mod.nome : 'Sem Módulo'})`;
     document.getElementById('q-manager-modulo-id').value = aula.modulo_id || '';
     document.getElementById('q-manager-aula-id').value = aulaId;
-    renderQuestionariosAdmin(aulaId, mod);
+    await renderQuestionariosAdmin(aulaId, mod);
     document.getElementById('modal-q-manager').classList.add('open');
 }
 
-function renderQuestionariosAdmin(aulaId, mod = null) {
+async function renderQuestionariosAdmin(aulaId, mod = null) {
     const lista = _questionarios.filter(q => q.aula_id === aulaId || (!q.aula_id && q.modulo_id === document.getElementById('q-manager-modulo-id').value));
     const wrap = document.getElementById('q-admin-lista');
     
     const prof = getProfessorSession();
     const isProfessor = !!prof;
+    
+    // Se for professor, garante que módulos estão carregados
+    if (isProfessor) {
+        if (typeof _modulos !== 'undefined' && _modulos.length === 0) {
+            try { _modulos = await ghRawGet('modulos.csv'); } catch {}
+        }
+    }
     
     // Se for professor, verifica se o módulo é dele
     let temAcesso = !isProfessor;
@@ -697,13 +710,16 @@ async function enviarRespostaAluno(e, qId) {
 }
 
 // ---- Notas/Correção (Admin e Professor) ----
-function verRespostasQuest(qId) {
+async function verRespostasQuest(qId) {
     const q = _questionarios.find(x => x.id === qId);
     if (!q) return;
     
-    // Verificar acesso do professor
+    // Verificar acesso do professor - garantir que módulos estão carregados
     const prof = getProfessorSession();
     if (prof) {
+        if (typeof _modulos !== 'undefined' && _modulos.length === 0) {
+            try { _modulos = await ghRawGet('modulos.csv'); } catch {}
+        }
         const mod = _modulos.find(m => m.id === q.modulo_id);
         if (mod && mod.professor_id !== prof.id && mod.professor !== prof.nome) {
             toast('Você não tem acesso a este trabalho.', 'error');
