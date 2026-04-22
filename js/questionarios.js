@@ -37,18 +37,40 @@ async function openQuestaoManager(aulaId) {
     const aula = _aulas.find(a => a.id === aulaId);
     if (!aula) return;
     const mod = _modulos.find(m => m.id === aula.modulo_id);
+    
+    // Verificar se é professor logado e se tem acesso a este módulo
+    const prof = getProfessorSession();
+    if (prof) {
+        const meusModulosIds = _modulos
+            .filter(m => m.professor_id === prof.id || m.professor === prof.nome)
+            .map(m => m.id);
+        
+        if (!meusModulosIds.includes(aula.modulo_id)) {
+            toast('Você não tem acesso a este módulo.', 'error');
+            return;
+        }
+    }
 
     await Promise.all([carregarQuestionarios(), carregarRespostas()]);
     document.getElementById('q-manager-title').textContent = `Trabalhos: Aula em ${fmtDate(aula.data)} (${mod ? mod.nome : 'Sem Módulo'})`;
     document.getElementById('q-manager-modulo-id').value = aula.modulo_id || '';
     document.getElementById('q-manager-aula-id').value = aulaId;
-    renderQuestionariosAdmin(aulaId);
+    renderQuestionariosAdmin(aulaId, mod);
     document.getElementById('modal-q-manager').classList.add('open');
 }
 
-function renderQuestionariosAdmin(aulaId) {
+function renderQuestionariosAdmin(aulaId, mod = null) {
     const lista = _questionarios.filter(q => q.aula_id === aulaId || (!q.aula_id && q.modulo_id === document.getElementById('q-manager-modulo-id').value));
     const wrap = document.getElementById('q-admin-lista');
+    
+    const prof = getProfessorSession();
+    const isProfessor = !!prof;
+    
+    // Se for professor, verifica se o módulo é dele
+    let temAcesso = !isProfessor;
+    if (isProfessor && mod) {
+        temAcesso = (mod.professor_id === prof.id || mod.professor === prof.nome);
+    }
 
     if (lista.length === 0) {
         wrap.innerHTML = `<div class="text-center text-muted" style="padding:20px">Nenhum trabalho criado para este módulo.</div>`;
@@ -61,12 +83,14 @@ function renderQuestionariosAdmin(aulaId) {
                         <div class="text-xs text-muted">Criado em ${new Date(parseInt(q.data_criacao)).toLocaleDateString()}</div>
                     </div>
                     <div class="flex gap-2 items-center">
+                        ${temAcesso ? `
                         <button class="btn btn-sm ${q.ativo === '1' ? 'btn-outline' : 'btn-primary'}" onclick="toggleQuestionarioAtivo('${q.id}')" title="${q.ativo === '1' ? 'Ocultar dos alunos' : 'Mostrar aos alunos'}">
                             ${q.ativo === '1' ? '🟢 Disponível' : '⚪ Indisponível'}
                         </button>
                         <button class="btn btn-outline btn-sm" onclick="editarQuestionario('${q.id}')">✏️</button>
-                        <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📊</button>
-                        <button class="btn btn-danger btn-sm" onclick="excluirQuest('${q.id}')">🗑️</button>
+                        <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📊 Corrigir</button>
+                        ` : ''}
+                        ${isProfessor && temAcesso ? `<button class="btn btn-danger btn-sm" onclick="excluirQuest('${q.id}')">🗑️</button>` : ''}
                     </div>
                 </div>
             </div>
@@ -619,11 +643,23 @@ async function enviarRespostaAluno(e, qId) {
     renderFrequenciaAluno(_alunoPortal);
 }
 
-// ---- Notas/Correção (Admin) ----
+// ---- Notas/Correção (Admin e Professor) ----
 function verRespostasQuest(qId) {
-    _currentReportQId = qId;
     const q = _questionarios.find(x => x.id === qId);
+    if (!q) return;
+    
+    // Verificar acesso do professor
+    const prof = getProfessorSession();
+    if (prof) {
+        const mod = _modulos.find(m => m.id === q.modulo_id);
+        if (mod && mod.professor_id !== prof.id && mod.professor !== prof.nome) {
+            toast('Você não tem acesso a este trabalho.', 'error');
+            return;
+        }
+    }
+
     const resps = _respostas.filter(r => r.questionario_id === qId);
+    const questoes = JSON.parse(q.questoes_json || '[]');
 
     const wrap = document.getElementById('q-respost-lista');
     document.getElementById('q-respost-title').textContent = `Resultados: ${q.titulo}`;
@@ -659,12 +695,13 @@ function verRespostasQuest(qId) {
                                 </td>
                                 <td style="text-align:center">
                                     <div class="flex gap-2 justify-center">
+                                        <button class="btn btn-outline btn-sm" onclick="verRespostasAluno('${r.id}')" title="Ver Respostas do Aluno">
+                                            👁️ Ver
+                                        </button>
                                         <button class="btn btn-outline btn-sm" onclick="imprimirProvaAluno('${r.id}')" title="Imprimir Prova">
                                             🖨️ Imprimir
                                         </button>
-                                        <button class="btn btn-danger btn-sm" onclick="excluirRespostaAluno('${r.id}')" title="Excluir Resposta">
-                                            🗑️
-                                        </button>
+                                        ${!prof ? `<button class="btn btn-danger btn-sm" onclick="excluirRespostaAluno('${r.id}')" title="Excluir Resposta">🗑️</button>` : ''}
                                     </div>
                                 </td>
                             </tr>
@@ -675,7 +712,7 @@ function verRespostasQuest(qId) {
         `;
     }
 
-    document.getElementById('modal-q-respostas').classList.add('open');
+document.getElementById('modal-q-respostas').classList.add('open');
 }
 
 async function atribuirNotaManual(respId, novaNota) {
@@ -839,6 +876,7 @@ window.renderQuestionariosPortal = renderQuestionariosPortal;
 window.abrirQuestionarioAluno = abrirQuestionarioAluno;
 window.enviarRespostaAluno = enviarRespostaAluno;
 window.verRespostasQuest = verRespostasQuest;
+window.verRespostasAluno = verRespostasAluno;
 window.atribuirNotaManual = atribuirNotaManual;
 window.excluirRespostaAluno = excluirRespostaAluno;
 window.excluirQuest = excluirQuest;
@@ -846,6 +884,97 @@ window.abrirRelatorioTrabalho = abrirRelatorioTrabalho;
 window.execCmd = execCmd;
 window.promptInsertImage = promptInsertImage;
 window.promptInsertVideo = promptInsertVideo;
+
+// ---- Visualizar Respostas do Aluno (Professor) ----
+function verRespostasAluno(respId) {
+    const r = _respostas.find(x => x.id === respId);
+    if (!r) return;
+    
+    const q = _questionarios.find(x => x.id === r.questionario_id);
+    if (!q) return;
+
+    const questoes = JSON.parse(q.questoes_json || '[]');
+    const mapResp = JSON.parse(r.respostas_json || '{}');
+
+    let html = `
+        <div class="modal-content" style="max-width:800px; max-height:90vh; overflow-y:auto;">
+            <div class="modal-header">
+                <h3 class="modal-title">📝 Respostas de ${r.aluno_nome}</h3>
+                <button class="modal-close" onclick="closeModal('modal-ver-respostas-aluno')">&times;</button>
+            </div>
+            <div class="modal-body" style="padding:20px;">
+                <div style="margin-bottom:20px; padding:15px; background:rgba(124,92,252,0.1); border-radius:8px;">
+                    <div style="font-weight:700; font-size:1.1rem;">${q.titulo}</div>
+                    <div class="text-sm text-muted">Data de envio: ${new Date(parseInt(r.data_envio)).toLocaleString()}</div>
+                    <div style="margin-top:10px;">
+                        <span style="font-weight:600;">Nota atual: </span>
+                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding:4px; margin-left:10px;" onchange="atribuirNotaManual('${r.id}', this.value)">
+                        <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}" style="margin-left:10px;">${r.nota}</span>
+                    </div>
+                </div>
+    `;
+
+    questoes.forEach((quest, idx) => {
+        const respAluno = formatarResposta(quest, mapResp);
+        const acertou = verificarSeCorreto(quest, mapResp);
+        const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
+        
+        let statusClass = isManual ? 'status-pendente' : (acertou ? 'status-correto' : 'status-incorreto');
+        let statusText = isManual ? '⏳ Aguardando correção' : (acertou ? '✓ Correto' : '✗ Incorreto');
+        
+        html += `
+            <div class="card" style="margin-bottom:16px; border-left:4px solid var(--primary);">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+                    <div style="font-weight:700; font-size:1rem;">
+                        <span style="background:var(--primary); color:white; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; font-size:0.85rem; margin-right:8px;">${idx + 1}</span>
+                        ${quest.enunciado || '(Sem enunciado)'}
+                    </div>
+                    <span style="font-size:0.85rem; padding:4px 8px; border-radius:4px; background:${isManual ? 'rgba(245,197,24,0.2)' : (acertou ? 'rgba(30,142,62,0.2)' : 'rgba(217,48,37,0.2)'); color:${isManual ? 'var(--gold)' : (acertou ? '#1e8e3e' : '#d93025')};">
+                        ${quest.valor || 0} pts
+                    </span>
+                </div>
+                
+                <div style="background:rgba(0,0,0,0.2); padding:12px; border-radius:6px; margin-bottom:10px;">
+                    <div style="font-size:0.85rem; color:var(--text2); margin-bottom:6px;">📝 <strong>Resposta do Aluno:</strong></div>
+                    <div style="white-space:pre-wrap; line-height:1.5;">${respAluno}</div>
+                </div>
+                
+                ${!isManual ? `
+                <div style="font-size:0.9rem; color:${acertou ? '#1e8e3e' : '#d93025'};">
+                    <strong>${statusText}</strong>
+                    ${!acertou ? `<span style="margin-left:10px; color:var(--text2);">(Gabarito: ${formatarGabarito(quest)})</span>` : ''}
+                </div>
+                ` : `
+                <div style="font-size:0.9rem; color:var(--gold);">
+                    <strong>${statusText}</strong>
+                </div>
+                `}
+            </div>
+        `;
+    });
+
+    html += `
+            <div style="text-align:center; margin-top:20px;">
+                <button class="btn btn-outline" onclick="imprimirProvaAluno('${r.id}')">🖨️ Imprimir Prova</button>
+            </div>
+            </div>
+        </div>
+    `;
+    
+    // Criar modal se não existir
+    let modal = document.getElementById('modal-ver-respostas-aluno');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-ver-respostas-aluno';
+        modal.className = 'modal-overlay';
+        modal.innerHTML = html;
+        document.body.appendChild(modal);
+    } else {
+        modal.innerHTML = html;
+    }
+    
+    modal.classList.add('open');
+}
 
 async function toggleQuestionarioAtivo(id) {
     const q = _questionarios.find(x => x.id === id);
