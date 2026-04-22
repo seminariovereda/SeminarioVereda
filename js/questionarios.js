@@ -109,7 +109,7 @@ async function renderQuestionariosAdmin(aulaId, mod = null) {
                             ${q.ativo === '1' ? '🟢 Disponível' : '⚪ Indisponível'}
                         </button>
                         <button class="btn btn-outline btn-sm" onclick="editarQuestionario('${q.id}')">✏️</button>
-                        <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📊 Corrigir</button>
+                        <button class="btn btn-outline btn-sm" onclick="verRespostasQuest('${q.id}')">📝 Avaliar/Aluno
                         ` : ''}
                         ${isProfessor && temAcesso ? `<button class="btn btn-danger btn-sm" onclick="excluirQuest('${q.id}')">🗑️</button>` : ''}
                     </div>
