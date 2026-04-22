@@ -1140,8 +1140,14 @@ function imprimirProvaAluno(respId) {
                 `;
             }).join('')}
 
-            <div class="no-print" style="text-align:center; margin-top:30px;">
-                <button onclick="window.print()" style="padding:12px 24px; background:#5a3fcf; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">🖨️ Imprimir Prova</button>
+            <div class="no-print" style="text-align:center; margin-top:30px; padding:20px;">
+                <p style="margin-bottom:15px; color:#666; font-size:0.9rem;">Salve sua prova para estudar:</p>
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                    <button onclick="baixarPDFProvaAluno('${respId}')" style="padding:12px 20px; background:#1e8e3e; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📥 Baixar PDF</button>
+                    <button onclick="compartilharPDFProvaAluno('${respId}')" style="padding:12px 20px; background:#5a3fcf; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">📤 Compartilhar</button>
+                    <button onclick="window.print()" style="padding:12px 20px; background:#666; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">🖨️ Imprimir</button>
+                </div>
+                <p style="margin-top:10px; font-size:0.8rem; color:#999;">No celular, use o botão "Baixar PDF" para salvar na galeria.</p>
             </div>
         </body>
         </html>
