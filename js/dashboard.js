@@ -2,8 +2,6 @@
 // dashboard.js — Dashboard por Turma e por Aluno (Supabase)
 // ============================================================
 
-let _presencas = [];
-
 async function carregarPresencas(refresh = false) {
   if (!refresh && _presencas.length > 0) return _presencas;
   try {
