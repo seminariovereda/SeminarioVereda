@@ -4,6 +4,7 @@
 
 let _questionarios = [];
 let _respostas = [];
+let _presencas = []; // Presenças para registrar automaticamente
 let _currentQuestionarioId = null;
 let _currentReportQId = null;
 
@@ -20,6 +21,13 @@ async function carregarRespostas(refresh = false) {
         _respostas = await ghRawGet('respostas.csv');
     } catch { _respostas = []; }
     return _respostas;
+}
+
+async function carregarPresencas(refresh = false) {
+    try {
+        _presencas = await ghRawGet('presencas.csv');
+    } catch { _presencas = []; }
+    return _presencas;
 }
 
 async function salvarQuestionarios() {
@@ -647,6 +655,35 @@ async function enviarRespostaAluno(e, qId) {
 
     _respostas.push(novaResp);
     await ghAppendCsvLine('respostas.csv', novaResp);
+
+    // Registrar presença automaticamente (para aulas não-presenciais)
+    const moduloId = q.modulo_id;
+    if (moduloId) {
+        const dataAula = new Date().toISOString().slice(0, 10); // Data de hoje
+        const horaAtual = new Date().toTimeString().slice(0, 5);
+        
+        // Carregar presenças mais recentes diretamente
+        const presencasAtual = await ghRawGet('presencas.csv').catch(() => []);
+        
+        // Verificar se já tem presença registrada
+        const jaTemPresenca = presencasAtual.some(p => 
+            p.aluno_id === _alunoPortal.id && 
+            p.data_aula === dataAula && 
+            p.modulo_id === moduloId
+        );
+        
+        if (!jaTemPresenca) {
+            const novaPresenca = {
+                id: genId(),
+                aluno_id: _alunoPortal.id,
+                data_aula: dataAula,
+                hora_confirmacao: horaAtual,
+                ticket_codigo: 'TRABALHO_ONLINE',
+                modulo_id: moduloId
+            };
+            await ghAppendCsvLine('presencas.csv', novaPresenca);
+        }
+    }
 
     // Limpar progresso salvo
     sessionStorage.removeItem(`sv_q_prog_${_alunoPortal.id}_${qId}`);
