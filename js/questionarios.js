@@ -1016,7 +1016,7 @@ function verRespostasAluno(respId) {
                     ${!acertou ? `<span style="margin-left:10px; color:#888;">(Gabarito: ${formatarGabarito(quest)})</span>` : ''}
                 </div>
                 ` : `
-                <div style="font-size:0.9rem; color:var(--gold);">
+                <div style="font-size:0.9rem; color:#f5c518;">
                     <strong>${statusText}</strong>
                 </div>
                 `}
