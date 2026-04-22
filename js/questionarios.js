@@ -987,6 +987,8 @@ function verRespostasAluno(respId) {
         const respAluno = formatarResposta(quest, mapResp);
         const acertou = verificarSeCorreto(quest, mapResp);
         const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
+        const bgColor = isManual ? 'rgba(245,197,24,0.2)' : (acertou ? 'rgba(30,142,62,0.2)' : 'rgba(217,48,37,0.2)');
+        const textColor = isManual ? 'var(--gold)' : (acertou ? '#1e8e3e' : '#d93025');
         
         let statusClass = isManual ? 'status-pendente' : (acertou ? 'status-correto' : 'status-incorreto');
         let statusText = isManual ? '⏳ Aguardando correção' : (acertou ? '✓ Correto' : '✗ Incorreto');
@@ -998,7 +1000,7 @@ function verRespostasAluno(respId) {
                         <span style="background:var(--primary); color:white; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; font-size:0.85rem; margin-right:8px;">${idx + 1}</span>
                         ${quest.enunciado || '(Sem enunciado)'}
                     </div>
-                    <span style="font-size:0.85rem; padding:4px 8px; border-radius:4px; background:${isManual ? 'rgba(245,197,24,0.2)' : (acertou ? 'rgba(30,142,62,0.2)' : 'rgba(217,48,37,0.2)'); color:${isManual ? 'var(--gold)' : (acertou ? '#1e8e3e' : '#d93025')};">
+                    <span style="font-size:0.85rem; padding:4px 8px; border-radius:4px; background:${bgColor}; color:${textColor};">
                         ${quest.valor || 0} pts
                     </span>
                 </div>
@@ -1011,7 +1013,7 @@ function verRespostasAluno(respId) {
                 ${!isManual ? `
                 <div style="font-size:0.9rem; color:${acertou ? '#1e8e3e' : '#d93025'};">
                     <strong>${statusText}</strong>
-                    ${!acertou ? `<span style="margin-left:10px; color:var(--text2);">(Gabarito: ${formatarGabarito(quest)})</span>` : ''}
+                    ${!acertou ? `<span style="margin-left:10px; color:#888;">(Gabarito: ${formatarGabarito(quest)})</span>` : ''}
                 </div>
                 ` : `
                 <div style="font-size:0.9rem; color:var(--gold);">
