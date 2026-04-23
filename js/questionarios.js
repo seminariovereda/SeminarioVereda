@@ -137,6 +137,7 @@ function editarQuestionario(id) {
     
     const f = document.getElementById('form-q-editor');
     f.titulo.value = q.titulo || '';
+    f.observacao.value = q.observacao || '';
     document.getElementById('q-editor-html').innerHTML = q.descricao_html || '';
 
     renderEditorQuestoes();
@@ -248,7 +249,13 @@ function renderEditorQuestoes() {
                 </div>
             `;
         } else if (q.tipo === 'dissertativa' || q.tipo === 'resposta_curta' || q.tipo === 'estudo_caso') {
-            editorEspespecifico = `<div class="text-muted text-sm italic">Este tipo de questão exige correção manual do professor.</div>`;
+            editorEspespecifico = `
+                <div class="form-group">
+                    <label>Observação para esta questão (dica ao aluno):</label>
+                    <input type="text" value="${q.observacao_questao || ''}" oninput="_currentEditorQuestoes[${idx}].observacao_questao = this.value" placeholder="Dica ou observação específica...">
+                </div>
+                <div class="text-muted text-sm italic">Este tipo de questão exige correção manual do professor.</div>
+            `;
         }
 
         return `
@@ -301,6 +308,7 @@ async function salvarQuestionarioForm(e) {
             const atualizado = {
                 titulo: f.titulo.value.trim(),
                 descricao_html: document.getElementById('q-editor-html').innerHTML,
+                observacao: f.observacao.value.trim(),
                 questoes_json: JSON.stringify(_currentEditorQuestoes)
             };
             await sbUpdate('questionarios.csv', _currentQuestionarioId, atualizado);
@@ -312,6 +320,7 @@ async function salvarQuestionarioForm(e) {
             modulo_id: moduloId,
             titulo: f.titulo.value.trim(),
             descricao_html: document.getElementById('q-editor-html').innerHTML,
+            observacao: f.observacao.value.trim(),
             questoes_json: JSON.stringify(_currentEditorQuestoes),
             data_criacao: Date.now().toString(),
             ativo: '1',
@@ -413,10 +422,10 @@ function renderQuestionariosPortal(aluno, modulos) {
                                 <div class="text-xs text-muted">${mod ? mod.nome : 'Geral'} ${dataAula}</div>
                             </div>
                             <div>
-                                ${jaResp
-                ? `<span class="badge ${jaResp.status === 'corrigido' ? 'badge-green' : 'badge-gold'}">Nota: ${jaResp.nota}</span>`
-                : `<button class="btn btn-primary btn-sm" onclick="abrirQuestionarioAluno('${q.id}')">Responder</button>`
-            }
+${jaResp
+                 ? `<span class="badge ${jaResp.status === 'corrigido' ? 'badge-green' : 'badge-gold'}">Nota: ${jaResp.nota}</span>${jaResp.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${jaResp.observacao_professor}</div>` : ''}`
+                 : `<button class="btn btn-primary btn-sm" onclick="abrirQuestionarioAluno('${q.id}')">Responder</button>`
+             }
                             </div>
                         </div>
                     `;
@@ -448,6 +457,9 @@ function abrirQuestionarioAluno(qId) {
             <div class="card" style="margin-bottom:24px; font-size:0.9rem; line-height:1.6">
                 ${q.descricao_html}
             </div>
+            ${q.observacao ? `<div class="card" style="background:rgba(124,92,252,0.15); border-left:4px solid var(--primary); margin-bottom:24px; padding:16px">
+                <strong>📝 Observação:</strong> ${q.observacao}
+            </div>` : ''}
             
             <form id="form-aluno-resposta" onsubmit="enviarRespostaAluno(event, '${q.id}')">
                 ${questoes.map((quest, idx) => {
@@ -527,7 +539,8 @@ function abrirQuestionarioAluno(qId) {
         } else if (t === 'resposta_curta') {
             render = `<input type="text" name="q_${quest.id}" placeholder="Digite sua resposta curta..." required>`;
         } else if (t === 'dissertativa' || t === 'estudo_caso') {
-            render = `<textarea name="q_${quest.id}" rows="6" placeholder="Desenvolva seu texto aqui..." required></textarea>`;
+            render = `<textarea name="q_${quest.id}" rows="6" placeholder="Desenvolva seu texto aqui..." required></textarea>
+                ${quest.observacao_questao ? `<div class="text-sm" style="margin-top:8px; color:var(--gold)">💡 ${quest.observacao_questao}</div>` : ''}`;
         }
 
         return `
@@ -767,7 +780,8 @@ async function verRespostasQuest(qId) {
                                 <td style="text-align:center" class="text-xs text-muted">${new Date(parseInt(r.data_envio)).toLocaleString()}</td>
                                 <td style="text-align:center">
                                     <div class="flex items-center justify-center gap-2">
-                                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding: 4px;" onchange="atribuirNotaManual('${r.id}', this.value)">
+                                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding: 4px;" onchange="atribuirNotaManual('${r.id}', this.value, prompt('Observação para o aluno (opcional):') || '')">
+                                        ${r.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${r.observacao_professor}</div>` : ''}
                                         <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}">${r.nota}</span>
                                     </div>
                                 </td>
@@ -793,17 +807,18 @@ async function verRespostasQuest(qId) {
 document.getElementById('modal-q-respostas').classList.add('open');
 }
 
-async function atribuirNotaManual(respId, novaNota) {
+async function atribuirNotaManual(respId, novaNota, obsProfessor = '') {
     const idx = _respostas.findIndex(r => r.id === respId);
     if (idx < 0) return;
 
     _respostas[idx].nota = parseFloat(novaNota).toFixed(1);
     _respostas[idx].status = 'corrigido';
+    if (obsProfessor) _respostas[idx].observacao_professor = obsProfessor;
 
     try {
-        await sbUpdate('respostas.csv', respId, { nota: parseFloat(novaNota).toFixed(1), status: 'corrigido' });
-        _respostas[idx].nota = parseFloat(novaNota).toFixed(1);
-        _respostas[idx].status = 'corrigido';
+        const updateData = { nota: parseFloat(novaNota).toFixed(1), status: 'corrigido' };
+        if (obsProfessor) updateData.observacao_professor = obsProfessor;
+        await sbUpdate('respostas.csv', respId, updateData);
         toast('Nota atualizada!', 'success');
     } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
 }
@@ -986,7 +1001,8 @@ function verRespostasAluno(respId) {
                     <div class="text-sm text-muted">Data de envio: ${new Date(parseInt(r.data_envio)).toLocaleString()}</div>
                     <div style="margin-top:10px;">
                         <span style="font-weight:600;">Nota atual: </span>
-                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding:4px; margin-left:10px;" onchange="atribuirNotaManual('${r.id}', this.value)">
+                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding:4px; margin-left:10px;" onchange="atribuirNotaManual('${r.id}', this.value, prompt('Observação para o aluno (opcional):') || '')">
+                                        ${r.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${r.observacao_professor}</div>` : ''}
                         <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}" style="margin-left:10px;">${r.nota}</span>
                     </div>
                 </div>
