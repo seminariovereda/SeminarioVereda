@@ -673,13 +673,11 @@ async function enviarRespostaAluno(e, qId) {
     const moduloId = q.modulo_id;
     let dataAula;
     
-    // Se o questionário tem aula_id linked, buscar a data dessa aula
-    if (q.aula_id) {
-        const aulas = await ghRawGet('aulas.csv').catch(() => []);
-        const aula = aulas.find(a => a.id === q.aula_id);
-        dataAula = aula ? aula.data : new Date().toISOString().slice(0, 10);
+    // Usa a data de CRIAÇÃO do questionário (não a data atual nem a aula)
+    // Converte o timestamp de criação (data_criacao) para data YYYY-MM-DD
+    if (q.data_criacao) {
+        dataAula = new Date(parseInt(q.data_criacao)).toISOString().slice(0, 10);
     } else {
-        // Caso contrário, usa a data de hoje
         dataAula = new Date().toISOString().slice(0, 10);
     }
     
