@@ -87,8 +87,10 @@ function renderAulas() {
             : '';
 
         if (_aulasViewMode === 'grid') {
+            // Índice do módulo para cor
+            const modIdx = modulo ? (_modulos.findIndex(m => m.id === modulo.id) % 8) : 0;
             return `
-            <div class="card aula-card ${ehHoje ? 'hoje' : ''} ${passada && !ehHoje ? 'passada' : ''}">
+            <div class="card aula-card modulo-${modIdx} ${ehHoje ? 'hoje' : ''} ${passada && !ehHoje ? 'passada' : ''}">
                 <div class="flex justify-between items-start mb-2">
                     <div class="aula-date">
                         <div class="aula-date-day">${dia}</div>
@@ -119,8 +121,11 @@ function renderAulas() {
                 </div>
             </div>`;
         } else {
+            const modIdx = modulo ? (_modulos.findIndex(m => m.id === modulo.id) % 8) : 0;
+            const cores = ['#7c5cfc', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#8b5cf6', '#14b8a6'];
+            const corModulo = cores[modIdx];
             return `
-            <div class="aula-item" style="${ehHoje ? 'border-left:3px solid var(--gold);padding-left:12px' : ''}">
+            <div class="aula-item" style="border-left:3px solid ${corModulo};padding-left:12px">
               <div class="aula-date">
                 <div class="aula-date-day">${dia}</div>
                 <div class="aula-date-mon">${meses[parseInt(mes)] || mes}</div>

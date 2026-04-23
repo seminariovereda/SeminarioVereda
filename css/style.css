@@ -997,6 +997,16 @@ canvas {
     transition: transform 0.2s, box-shadow 0.2s;
 }
 
+/* Cores por módulo */
+.aula-card.modulo-0 { border-left: 4px solid #7c5cfc; }
+.aula-card.modulo-1 { border-left: 4px solid #10b981; }
+.aula-card.modulo-2 { border-left: 4px solid #f59e0b; }
+.aula-card.modulo-3 { border-left: 4px solid #ef4444; }
+.aula-card.modulo-4 { border-left: 4px solid #06b6d4; }
+.aula-card.modulo-5 { border-left: 4px solid #ec4899; }
+.aula-card.modulo-6 { border-left: 4px solid #8b5cf6; }
+.aula-card.modulo-7 { border-left: 4px solid #14b8a6; }
+
 .aula-card:hover {
     transform: translateY(-2px);
     box-shadow: var(--glow);

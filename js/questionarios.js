@@ -671,8 +671,19 @@ async function enviarRespostaAluno(e, qId) {
 
     // Registrar presença automaticamente (para aulas não-presenciais)
     const moduloId = q.modulo_id;
+    let dataAula;
+    
+    // Se o questionário tem aula_id linked, buscar a data dessa aula
+    if (q.aula_id) {
+        const aulas = await ghRawGet('aulas.csv').catch(() => []);
+        const aula = aulas.find(a => a.id === q.aula_id);
+        dataAula = aula ? aula.data : new Date().toISOString().slice(0, 10);
+    } else {
+        // Caso contrário, usa a data de hoje
+        dataAula = new Date().toISOString().slice(0, 10);
+    }
+    
     if (moduloId) {
-        const dataAula = new Date().toISOString().slice(0, 10); // Data de hoje
         const horaAtual = new Date().toTimeString().slice(0, 5);
         
         // Carregar presenças mais recentes diretamente
