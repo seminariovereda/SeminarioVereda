@@ -4,7 +4,7 @@
 
 let _questionarios = [];
 let _respostas = [];
-let _presencas = []; // Presenças para registrar automaticamente
+let _q_presencas = []; // Presenças para registrar automaticamente
 let _currentQuestionarioId = null;
 let _currentReportQId = null;
 
