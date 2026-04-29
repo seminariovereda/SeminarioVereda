@@ -556,6 +556,12 @@ function abrirQuestionarioAluno(qId) {
                     <span class="q-enunciado">${quest.enunciado}</span>
                 </div>
                 ${render}
+                ${r.observacao_professor ? `
+                <div style="color: #d93025; font-size: 0.9rem; margin-top: 12px; padding: 10px; background: rgba(217,48,37,0.08); border-left: 3px solid #d93025; border-radius: 4px;">
+                    <strong>🔴 Observação do Prof. ${r.corrigido_por || 'Professor'}:</strong>
+                    <div style="margin-top: 4px; line-height: 1.5;">${r.observacao_professor}</div>
+                </div>
+                ` : ''}
             </div>
         `;
     }).join('')}
