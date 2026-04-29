@@ -240,3 +240,21 @@ async function sbUploadFotoInput(inputEl, hiddenInputId) {
         inputEl.value = '';
     }
 }
+
+async function diagnosticSupabase() {
+    console.log('🔍 Diagnosticando Supabase...');
+    const tables = ['turmas', 'alunos', 'respostas', 'questionarios'];
+    for (const table of tables) {
+        try {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?limit=1`, {
+                headers: sbHeaders({ 'Prefer': '' })
+            });
+            console.log(`✅ Tabela ${table}: ${res.status} ${res.statusText}`);
+        } catch (e) {
+            console.error(`❌ Tabela ${table}: erro ->`, e.message);
+        }
+    }
+}
+
+// Expor globalmente
+window.diagnosticSupabase = diagnosticSupabase;
