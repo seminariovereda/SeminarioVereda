@@ -820,14 +820,16 @@ async function verRespostasQuest(qId) {
 async function atribuirNotaManual(respId, novaNota, obsProfessor = '') {
     const idx = _respostas.findIndex(r => r.id === respId);
     if (idx < 0) return;
+    const prof = getProfessorSession();
+    const profNome = prof ? prof.nome : 'Professor';
 
     _respostas[idx].nota = parseFloat(novaNota).toFixed(1);
     _respostas[idx].status = 'corrigido';
+    _respostas[idx].corrigido_por = profNome;
     if (obsProfessor) _respostas[idx].observacao_professor = obsProfessor;
 
     try {
-        const updateData = { nota: parseFloat(novaNota).toFixed(1), status: 'corrigido' };
-        if (obsProfessor) updateData.observacao_professor = obsProfessor;
+        const updateData = { nota, status, corrigido_por: profNome, ...(obsProfessor && { observacao_professor: obsProfessor }) };
         await sbUpdate('respostas.csv', respId, updateData);
         toast('Nota atualizada!', 'success');
     } catch (e) { toast('Erro ao salvar: ' + e.message, 'error'); }
@@ -1043,9 +1045,16 @@ function verRespostasAluno(respId) {
                 <div style="background:rgba(0,0,0,0.2); padding:12px; border-radius:6px; margin-bottom:10px;">
                     <div style="font-size:0.85rem; color:var(--text2); margin-bottom:6px;">📝 <strong>Resposta do Aluno:</strong></div>
                     <div style="white-space:pre-wrap; line-height:1.5;">${respAluno}</div>
-                </div>
-                
-                ${!isManual ? `
+                 </div>
+                 
+                 ${r.observacao_professor ? `
+                 <div style="color: #d93025; font-size: 0.9rem; margin-top: 12px; padding: 10px; background: rgba(217,48,37,0.08); border-left: 3px solid #d93025; border-radius: 4px;">
+                     <strong>🔴 Observação do Prof. ${r.corrigido_por || 'Professor'}:</strong>
+                     <div style="margin-top: 4px; line-height: 1.5;">${r.observacao_professor}</div>
+                 </div>
+                 ` : ''}
+                 
+                 ${!isManual ? `
                 <div style="font-size:0.9rem; color:${acertou ? '#1e8e3e' : '#d93025'};">
                     <strong>${statusText}</strong>
                     ${!acertou ? `<span style="margin-left:10px; color:#888;">(Gabarito: ${formatarGabarito(quest)})</span>` : ''}

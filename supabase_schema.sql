@@ -128,6 +128,7 @@ CREATE TABLE public.respostas (
     respostas_json TEXT, -- Mantido como TEXT
     nota TEXT, -- Nota final atribuída pelo professor
     observacao_professor TEXT, -- Observação/feedback do professor para a resposta
+    corrigido_por TEXT, -- Nome do professor que realizou a correção
     data_envio TEXT,
     status TEXT
 );
