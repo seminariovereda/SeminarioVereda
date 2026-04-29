@@ -769,8 +769,9 @@ async function verRespostasQuest(qId) {
                         <tr>
                             <th>Aluno</th>
                             <th style="text-align:center">Data de Envio</th>
-                            <th style="text-align:center">Nota Atual</th>`n                            <th style="text-align:center">Observação</th>
-                            <th style="text-align:center">Observação do Professor</th>`n                            <th style="text-align:center">Ações</th>
+                            <th style="text-align:center">Nota Atual</th>
+                            <th style="text-align:center">Observação do Professor</th>
+                            <th style="text-align:center">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
