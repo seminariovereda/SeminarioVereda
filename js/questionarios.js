@@ -308,12 +308,11 @@ async function salvarQuestionarioForm(e) {
             return;
         }
 
-        const dados = {
-            titulo: f.titulo.value.trim(),
-            descricao_html: document.getElementById('q-editor-html').innerHTML,
-            observacao: f.observacao.value.trim(),
-            questoes_json: JSON.stringify(_currentEditorQuestoes)
-        };
+         const dados = {
+             titulo: f.titulo.value.trim(),
+             descricao_html: document.getElementById('q-editor-html').innerHTML,
+             questoes_json: JSON.stringify(_currentEditorQuestoes)
+         };
 
         if (_currentQuestionarioId) {
             const idx = _questionarios.findIndex(q => q.id === _currentQuestionarioId);
