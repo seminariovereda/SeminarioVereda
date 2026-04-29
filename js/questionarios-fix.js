@@ -15,8 +15,8 @@ async function salvarObservacaoProfessor(respId, observacao) {
     try {
         await sbUpdate('respostas.csv', respId, { observacao_professor: observacao });
         toast('Observação salva!', 'success');
-    } catch (e) { 
-        toast('Erro ao salvar: ' + e.message, 'error'); 
+    } catch (e) {
+        toast('Erro ao salvar: ' + e.message, 'error');
     }
 }
 window.salvarObservacaoProfessor = salvarObservacaoProfessor;
@@ -154,18 +154,18 @@ async function gerarPDFRespostaAluno(respId) {
         <h2 style="margin-bottom: 20px; color: #5a3fcf;">Questões e Respostas</h2>
 
         ${questoes.map((quest, idx) => {
-            const respAluno = formatarResposta(quest, mapResp);
-            const acertou = verificarSeCorreto(quest, mapResp);
-            const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
-            
-            let feedbackClass = 'pendente';
-            let feedbackText = 'Aguardando correção';
-            if (!isManual) {
-                feedbackClass = acertou ? 'correto' : 'incorreto';
-                feedbackText = acertou ? 'Resposta Correta' : 'Resposta Incorreta';
-            }
+        const respAluno = formatarResposta(quest, mapResp);
+        const acertou = verificarSeCorreto(quest, mapResp);
+        const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
 
-            return `
+        let feedbackClass = 'pendente';
+        let feedbackText = 'Aguardando correção';
+        if (!isManual) {
+            feedbackClass = acertou ? 'correto' : 'incorreto';
+            feedbackText = acertou ? 'Resposta Correta' : 'Resposta Incorreta';
+        }
+
+        return `
             <div class="questao">
                 <div class="questao-header">
                     <span class="questao-num">${idx + 1}</span>
@@ -179,7 +179,7 @@ async function gerarPDFRespostaAluno(respId) {
                 <div class="feedback ${feedbackClass}">${feedbackText}</div>
             </div>
             `;
-        }).join('')}
+    }).join('')}
 
         <div class="footer">
             <p>Documento gerado automaticamente pelo Sistema Seminário Veredas</p>
@@ -337,7 +337,7 @@ function formatarResposta(quest, mapResp) {
             const pos = parseInt(mapResp[`${quest.id}_${ii}`]);
             if (!isNaN(pos)) ordemAluno[pos] = text;
         });
-        return ordemAluno.map((txt, i) => `${i+1}º: ${txt || '???'}`).join('<br>');
+        return ordemAluno.map((txt, i) => `${i + 1}º: ${txt || '???'}`).join('<br>');
     }
     return mapResp[quest.id] || 'Nenhum texto informado';
 }
@@ -351,31 +351,34 @@ function verificarSeCorreto(quest, mapResp) {
 
 // Sobrescrever a função atribuirNotaManual para não usar prompt
 const originalAtribuirNotaManual = window.atribuirNotaManual;
-window.atribuirNotaManual = async function(respId, novaNota) {
+window.atribuirNotaManual = async function (respId, novaNota, obsProfessor = null) {
     const idx = _respostas.findIndex(r => r.id === respId);
     if (idx < 0) return;
 
-    _respostas[idx].nota = parseFloat(novaNota).toFixed(1);
+    const notaVal = parseFloat(novaNota || 0).toFixed(1);
+    _respostas[idx].nota = notaVal;
     _respostas[idx].status = 'corrigido';
 
-    // Capturar observação do campo de texto
-    const obsInput = document.getElementById('obs_' + respId);
-    if (obsInput && obsInput.value.trim()) {
-        _respostas[idx].observacao_professor = obsInput.value.trim();
+    // Se obsProfessor não foi passado, tenta ler do input no DOM
+    if (obsProfessor !== null) {
+        _respostas[idx].observacao_professor = obsProfessor;
+    } else {
+        const obsInput = document.getElementById('obs_' + respId);
+        if (obsInput) _respostas[idx].observacao_professor = obsInput.value.trim();
     }
 
     try {
-        const updateData = { 
-            nota: parseFloat(novaNota).toFixed(1), 
-            status: 'corrigido' 
+        const updateData = {
+            nota: notaVal,
+            status: 'corrigido'
         };
         if (_respostas[idx].observacao_professor) {
             updateData.observacao_professor = _respostas[idx].observacao_professor;
         }
         await sbUpdate('respostas.csv', respId, updateData);
-        toast('Nota atualizada!', 'success');
-    } catch (e) { 
-        toast('Erro ao salvar: ' + e.message, 'error'); 
+        toast('Nota e observação salvas!', 'success');
+    } catch (e) {
+        toast('Erro ao salvar: ' + e.message, 'error');
     }
 };
 

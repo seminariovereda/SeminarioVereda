@@ -113,6 +113,7 @@ CREATE TABLE public.questionarios (
     modulo_id TEXT,
     titulo TEXT,
     descricao_html TEXT,
+    observacao TEXT, -- Nova coluna para observações gerais do questionário
     questoes_json TEXT, -- Mantido como TEXT, pois as aspas vêm encodadas neste app
     ativo TEXT,
     aula_id TEXT,
@@ -126,7 +127,8 @@ CREATE TABLE public.respostas (
     aluno_id TEXT,
     aluno_nome TEXT,
     respostas_json TEXT, -- Mantido como TEXT
-    nota TEXT,
+    nota TEXT, -- Nota final atribuída pelo professor
+    observacao_professor TEXT, -- Observação/feedback do professor para a resposta
     data_envio TEXT,
     status TEXT
 );
@@ -181,4 +183,3 @@ ALTER TABLE public.modulos ADD COLUMN IF NOT EXISTS professor_id TEXT;
 ALTER TABLE public.professores ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Acesso Publico" ON public.professores;
 CREATE POLICY "Acesso Publico" ON public.professores FOR ALL USING (true) WITH CHECK (true);
-

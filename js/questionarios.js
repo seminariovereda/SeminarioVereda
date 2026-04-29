@@ -44,21 +44,21 @@ let _currentEditorQuestoes = [];
 async function openQuestaoManager(aulaId) {
     const aula = _aulas.find(a => a.id === aulaId);
     if (!aula) return;
-    
+
     // Garantir que módulos estejam carregados
     if (typeof _modulos !== 'undefined' && _modulos.length === 0) {
-        try { _modulos = await ghRawGet('modulos.csv'); } catch {}
+        try { _modulos = await ghRawGet('modulos.csv'); } catch { }
     }
-    
+
     const mod = _modulos.find(m => m.id === aula.modulo_id);
-    
+
     // Verificar se é professor logado e se tem acesso a este módulo
     const prof = getProfessorSession();
     if (prof) {
         const meusModulosIds = _modulos
             .filter(m => m.professor_id === prof.id || m.professor === prof.nome)
             .map(m => m.id);
-        
+
         if (!meusModulosIds.includes(aula.modulo_id)) {
             toast('Você não tem acesso a este módulo.', 'error');
             return;
@@ -76,17 +76,17 @@ async function openQuestaoManager(aulaId) {
 async function renderQuestionariosAdmin(aulaId, mod = null) {
     const lista = _questionarios.filter(q => q.aula_id === aulaId || (!q.aula_id && q.modulo_id === document.getElementById('q-manager-modulo-id').value));
     const wrap = document.getElementById('q-admin-lista');
-    
+
     const prof = getProfessorSession();
     const isProfessor = !!prof;
-    
+
     // Se for professor, garante que módulos estão carregados
     if (isProfessor) {
         if (typeof _modulos !== 'undefined' && _modulos.length === 0) {
-            try { _modulos = await ghRawGet('modulos.csv'); } catch {}
+            try { _modulos = await ghRawGet('modulos.csv'); } catch { }
         }
     }
-    
+
     // Se for professor, verifica se o módulo é dele
     let temAcesso = !isProfessor;
     if (isProfessor && mod) {
@@ -134,7 +134,7 @@ function editarQuestionario(id) {
 
     _currentQuestionarioId = q.id;
     _currentEditorQuestoes = JSON.parse(q.questoes_json || '[]');
-    
+
     const f = document.getElementById('form-q-editor');
     f.titulo.value = q.titulo || '';
     f.observacao.value = q.observacao || '';
@@ -174,7 +174,7 @@ function renderEditorQuestoes() {
                         <div class="flex gap-2 items-center" style="margin-bottom:8px">
                             <div style="font-weight:800; width:22px; color:var(--primary-light)">${String.fromCharCode(65 + oIdx)})</div>
                             <input type="radio" name="correct_${q.id}" ${q.correta === oIdx ? 'checked' : ''} onclick="_currentEditorQuestoes[${idx}].correta = ${oIdx}; renderEditorQuestoes()">
-<input type="text" style="flex:1; min-width: 300px;" value="${String(opt||'').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value">
+<input type="text" style="flex:1; min-width: 300px;" value="${String(opt || '').replace(/"/g, '&quot;')}" oninput="_currentEditorQuestoes[${idx}].opcoes[${oIdx}] = this.value">
                             <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes[${idx}].opcoes.splice(${oIdx}, 1); renderEditorQuestoes()">✕</button>
                         </div>
                     `).join('')}
@@ -183,7 +183,7 @@ function renderEditorQuestoes() {
             `;
         } else if (q.tipo === 'verdadeiro_falso') {
             // Garantir que q.correta seja booleano
-            if (typeof q.correta === 'number') q.correta = (q.correta === 0); 
+            if (typeof q.correta === 'number') q.correta = (q.correta === 0);
             editorEspespecifico = `
                 <div class="form-group">
                     <label>Resposta Correta:</label>
@@ -223,7 +223,7 @@ function renderEditorQuestoes() {
                     <label>Itens na Ordem CORRETA:</label>
                     ${(q.itens_ordem || []).map((it, ii) => `
                         <div class="flex gap-2 mb-1">
-                             <span class="badge badge-outline">${ii+1}</span>
+                             <span class="badge badge-outline">${ii + 1}</span>
                              <input type="text" value="${it}" oninput="_currentEditorQuestoes[${idx}].itens_ordem[${ii}] = this.value">
                              <button type="button" class="btn btn-danger btn-sm" onclick="_currentEditorQuestoes[${idx}].itens_ordem.splice(${ii},1); renderEditorQuestoes()">✕</button>
                         </div>
@@ -298,40 +298,47 @@ function renderEditorQuestoes() {
 
 async function salvarQuestionarioForm(e) {
     e.preventDefault();
-    const f = e.target;
-    const moduloId = document.getElementById('q-manager-modulo-id').value;
-    const aulaId = document.getElementById('q-manager-aula-id').value;
+    try {
+        const f = e.target;
+        const moduloId = document.getElementById('q-manager-modulo-id')?.value || '';
+        const aulaId = document.getElementById('q-manager-aula-id')?.value || '';
 
-    if (_currentQuestionarioId) {
-        const idx = _questionarios.findIndex(q => q.id === _currentQuestionarioId);
-        if (idx >= 0) {
-            const atualizado = {
-                titulo: f.titulo.value.trim(),
-                descricao_html: document.getElementById('q-editor-html').innerHTML,
-                observacao: f.observacao.value.trim(),
-                questoes_json: JSON.stringify(_currentEditorQuestoes)
-            };
-            await sbUpdate('questionarios.csv', _currentQuestionarioId, atualizado);
-            Object.assign(_questionarios[idx], atualizado);
+        if (!f.titulo.value.trim()) {
+            toast('O título do trabalho é obrigatório.', 'error');
+            return;
         }
-    } else {
-        const novo = {
-            id: genId(),
-            modulo_id: moduloId,
+
+        const dados = {
             titulo: f.titulo.value.trim(),
             descricao_html: document.getElementById('q-editor-html').innerHTML,
             observacao: f.observacao.value.trim(),
-            questoes_json: JSON.stringify(_currentEditorQuestoes),
-            data_criacao: Date.now().toString(),
-            ativo: '1',
-            aula_id: aulaId
+            questoes_json: JSON.stringify(_currentEditorQuestoes)
         };
-        await ghAppendCsvLine('questionarios.csv', novo);
-        _questionarios.push(novo);
+
+        if (_currentQuestionarioId) {
+            const idx = _questionarios.findIndex(q => q.id === _currentQuestionarioId);
+            await sbUpdate('questionarios.csv', _currentQuestionarioId, dados);
+            if (idx >= 0) Object.assign(_questionarios[idx], dados);
+        } else {
+            const novo = {
+                ...dados,
+                id: genId(),
+                modulo_id: moduloId,
+                aula_id: aulaId,
+                data_criacao: Date.now().toString(),
+                ativo: '1'
+            };
+            await ghAppendCsvLine('questionarios.csv', novo);
+            _questionarios.push(novo);
+        }
+
+        toast('Trabalho salvo com sucesso!', 'success');
+        document.getElementById('modal-q-editor').classList.remove('open');
+        renderQuestionariosAdmin(aulaId);
+    } catch (err) {
+        console.error(err);
+        toast('Erro ao salvar: ' + err.message, 'error');
     }
-    toast('Questionário salvo com sucesso!', 'success');
-    document.getElementById('modal-q-editor').classList.remove('open');
-    renderQuestionariosAdmin(aulaId);
 }
 
 /**
@@ -340,25 +347,25 @@ async function salvarQuestionarioForm(e) {
  */
 function avaliarQuestao(quest, mapResp) {
     const t = quest.tipo || 'multipla_escolha';
-    
+
     try {
         if (t === 'multipla_escolha' || t === 'foco_negativo' || t === 'assercao_razao') {
             const resp = mapResp[quest.id];
             if (resp === undefined || resp === null || resp === '') return 0;
             return parseInt(resp) === parseInt(quest.correta) ? 1 : 0;
-        } 
-        
+        }
+
         if (t === 'verdadeiro_falso') {
             const resp = mapResp[quest.id]; // 'V' ou 'F'
             if (!resp) return 0;
             // Normaliza o gabarito (pode estar como bool ou num 0/1 legado)
             let corrBool = quest.correta;
             if (typeof corrBool !== 'boolean') corrBool = (parseInt(quest.correta) === 0 || quest.correta === true || quest.correta === 'true');
-            
+
             const respBool = (resp === 'V');
             return respBool === corrBool ? 1 : 0;
-        } 
-        
+        }
+
         if (t === 'associacao') {
             let acertos = 0;
             const itens = (quest.col_a || []);
@@ -368,8 +375,8 @@ function avaliarQuestao(quest, mapResp) {
                 if (r !== undefined && parseInt(r) === ai) acertos++;
             });
             return acertos / itens.length;
-        } 
-        
+        }
+
         if (t === 'completamento') {
             let acertos = 0;
             const lacunas = (quest.opcoes || []);
@@ -379,8 +386,8 @@ function avaliarQuestao(quest, mapResp) {
                 if (r === g.toLowerCase().trim()) acertos++;
             });
             return acertos / lacunas.length;
-        } 
-        
+        }
+
         if (t === 'ordenacao') {
             let acertos = 0;
             const itens = (quest.itens_ordem || []);
@@ -392,7 +399,7 @@ function avaliarQuestao(quest, mapResp) {
             return acertos / itens.length;
         }
     } catch (e) { console.warn("Erro ao avaliar:", e); }
-    
+
     return 0; // Discursivas
 }
 
@@ -423,9 +430,9 @@ function renderQuestionariosPortal(aluno, modulos) {
                             </div>
                             <div>
 ${jaResp
-                 ? `<span class="badge ${jaResp.status === 'corrigido' ? 'badge-green' : 'badge-gold'}">Nota: ${jaResp.nota}</span>${jaResp.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${jaResp.observacao_professor}</div>` : ''}`
-                 : `<button class="btn btn-primary btn-sm" onclick="abrirQuestionarioAluno('${q.id}')">Responder</button>`
-             }
+                ? `<span class="badge ${jaResp.status === 'corrigido' ? 'badge-green' : 'badge-gold'}">Nota: ${jaResp.nota}</span>${jaResp.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${jaResp.observacao_professor}</div>` : ''}`
+                : `<button class="btn btn-primary btn-sm" onclick="abrirQuestionarioAluno('${q.id}')">Responder</button>`
+            }
                             </div>
                         </div>
                     `;
@@ -514,7 +521,7 @@ function abrirQuestionarioAluno(qId) {
                         <div class="flex items-center gap-2">
                             <select name="q_${quest.id}_${it.idx}" style="width:80px" required>
                                 <option value="">Pos.</option>
-                                ${quest.itens_ordem.map((_, pos) => `<option value="${pos}">${pos+1}º</option>`).join('')}
+                                ${quest.itens_ordem.map((_, pos) => `<option value="${pos}">${pos + 1}º</option>`).join('')}
                             </select>
                             <div class="card" style="flex:1; padding:10px; margin:0">${it.text}</div>
                         </div>
@@ -581,31 +588,31 @@ function abrirQuestionarioAluno(qId) {
     // Restaurar progresso se existir
     const saved = sessionStorage.getItem(`sv_q_prog_${_alunoPortal.id}_${qId}`);
     if (saved) {
-      try {
-        const respMap = JSON.parse(saved);
-        const form = document.getElementById('form-aluno-resposta');
-        Object.keys(respMap).forEach(key => {
-          const el = form.elements[key];
-          if (!el) return;
-          if (el.type === 'radio') {
-            const rad = Array.from(form.querySelectorAll(`input[name="${key}"]`)).find(r => r.value === respMap[key]);
-            if (rad) rad.checked = true;
-          } else {
-            el.value = respMap[key];
-          }
-        });
-      } catch(e) {}
+        try {
+            const respMap = JSON.parse(saved);
+            const form = document.getElementById('form-aluno-resposta');
+            Object.keys(respMap).forEach(key => {
+                const el = form.elements[key];
+                if (!el) return;
+                if (el.type === 'radio') {
+                    const rad = Array.from(form.querySelectorAll(`input[name="${key}"]`)).find(r => r.value === respMap[key]);
+                    if (rad) rad.checked = true;
+                } else {
+                    el.value = respMap[key];
+                }
+            });
+        } catch (e) { }
     }
 
     // Monitorar inputs para salvar progresso
     const form = document.getElementById('form-aluno-resposta');
     form.addEventListener('input', () => {
-      const data = new FormData(form);
-      const respMap = {};
-      for (let [key, value] of data.entries()) {
-        respMap[key] = value;
-      }
-      sessionStorage.setItem(`sv_q_prog_${_alunoPortal.id}_${qId}`, JSON.stringify(respMap));
+        const data = new FormData(form);
+        const respMap = {};
+        for (let [key, value] of data.entries()) {
+            respMap[key] = value;
+        }
+        sessionStorage.setItem(`sv_q_prog_${_alunoPortal.id}_${qId}`, JSON.stringify(respMap));
     });
 
     window.scrollTo(0, 0);
@@ -635,25 +642,25 @@ async function enviarRespostaAluno(e, qId) {
 
     questoes.forEach(quest => {
         const t = quest.tipo || 'multipla_escolha';
-        
+
         // 1. PRIMEIRO coleta todas as respostas no respMap
         if (t === 'associacao') {
-             (quest.col_a || []).forEach((_, ai) => {
-                 const name = `q_${quest.id}_${ai}`;
-                 respMap[name] = form.get(name);
-             });
+            (quest.col_a || []).forEach((_, ai) => {
+                const name = `q_${quest.id}_${ai}`;
+                respMap[name] = form.get(name);
+            });
         } else if (t === 'completamento') {
-             (quest.opcoes || []).forEach((_, gi) => {
-                 const name = `q_${quest.id}_${gi}`;
-                 respMap[name] = form.get(name);
-             });
+            (quest.opcoes || []).forEach((_, gi) => {
+                const name = `q_${quest.id}_${gi}`;
+                respMap[name] = form.get(name);
+            });
         } else if (t === 'ordenacao') {
-             (quest.itens_ordem || []).forEach((_, ii) => {
-                 const name = `q_${quest.id}_${ii}`;
-                 respMap[name] = form.get(name);
-             });
+            (quest.itens_ordem || []).forEach((_, ii) => {
+                const name = `q_${quest.id}_${ii}`;
+                respMap[name] = form.get(name);
+            });
         } else {
-             respMap[quest.id] = form.get(`q_${quest.id}`);
+            respMap[quest.id] = form.get(`q_${quest.id}`);
         }
 
         // 2. DEPOIS avalia o acerto usando o respMap já populado
@@ -685,7 +692,7 @@ async function enviarRespostaAluno(e, qId) {
     // Registrar presença automaticamente (para aulas não-presenciais)
     const moduloId = q.modulo_id;
     let dataAula;
-    
+
     // Usa a data de CRIAÇÃO do questionário (não a data atual nem a aula)
     // Converte o timestamp de criação (data_criacao) para data YYYY-MM-DD
     if (q.data_criacao) {
@@ -693,20 +700,20 @@ async function enviarRespostaAluno(e, qId) {
     } else {
         dataAula = new Date().toISOString().slice(0, 10);
     }
-    
+
     if (moduloId) {
         const horaAtual = new Date().toTimeString().slice(0, 5);
-        
+
         // Carregar presenças mais recentes diretamente
         const presencasAtual = await ghRawGet('presencas.csv').catch(() => []);
-        
+
         // Verificar se já tem presença registrada
-        const jaTemPresenca = presencasAtual.some(p => 
-            p.aluno_id === _alunoPortal.id && 
-            p.data_aula === dataAula && 
+        const jaTemPresenca = presencasAtual.some(p =>
+            p.aluno_id === _alunoPortal.id &&
+            p.data_aula === dataAula &&
             p.modulo_id === moduloId
         );
-        
+
         if (!jaTemPresenca) {
             const novaPresenca = {
                 id: genId(),
@@ -735,12 +742,12 @@ async function enviarRespostaAluno(e, qId) {
 async function verRespostasQuest(qId) {
     const q = _questionarios.find(x => x.id === qId);
     if (!q) return;
-    
+
     // Verificar acesso do professor - garantir que módulos estão carregados
     const prof = getProfessorSession();
     if (prof) {
         if (typeof _modulos !== 'undefined' && _modulos.length === 0) {
-            try { _modulos = await ghRawGet('modulos.csv'); } catch {}
+            try { _modulos = await ghRawGet('modulos.csv'); } catch { }
         }
         const mod = _modulos.find(m => m.id === q.modulo_id);
         if (mod && mod.professor_id !== prof.id && mod.professor !== prof.nome) {
@@ -754,7 +761,7 @@ async function verRespostasQuest(qId) {
 
     const wrap = document.getElementById('q-respost-lista');
     document.getElementById('q-respost-title').textContent = `Resultados: ${q.titulo}`;
-    
+
     // Toggle Report Button
     const btnRelatorio = document.getElementById('btn-q-relatorio');
     if (btnRelatorio) btnRelatorio.style.display = resps.length > 0 ? '' : 'none';
@@ -769,8 +776,8 @@ async function verRespostasQuest(qId) {
                         <tr>
                             <th>Aluno</th>
                             <th style="text-align:center">Data de Envio</th>
-                            <th style="text-align:center">Nota Atual</th>
-                            <th style="text-align:center">Observação do Professor</th>
+                            <th style="text-align:center">Nota</th>
+                            <th style="text-align:center">Observação (Feedback)</th>
                             <th style="text-align:center">Ações</th>
                         </tr>
                     </thead>
@@ -779,12 +786,15 @@ async function verRespostasQuest(qId) {
                             <tr>
                                 <td><div style="font-weight:600">${r.aluno_nome}</div></td>
                                 <td style="text-align:center" class="text-xs text-muted">${new Date(parseInt(r.data_envio)).toLocaleString()}</td>
+                                <td style="text-align:center; width: 120px">
+                                    <input type="number" id="nota_${r.id}" step="0.1" value="${r.nota}" 
+                                        style="width:65px; text-align:center; padding: 4px; border-radius:4px; border:1px solid var(--border); background:var(--bg2); color:white" 
+                                        onchange="atribuirNotaManual('${r.id}', this.value)">
+                                </td>
                                 <td style="text-align:center">
-                                    <div class="flex items-center justify-center gap-2">
-                                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding: 4px;" onchange="atribuirNotaManual('${r.id}', this.value)">
-                                        ${r.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${r.observacao_professor}</div>` : ''}
-                                        <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}">${r.nota}</span>
-                                    </div>
+                                    <input type="text" id="obs_${r.id}" placeholder="Adicionar feedback..." value="${r.observacao_professor || ''}" 
+                                        style="width:100%; padding: 4px 8px; border-radius:4px; border:1px solid var(--border); background:var(--bg2); color:white; font-size:0.85rem"
+                                        onchange="atribuirNotaManual('${r.id}', document.getElementById('nota_${r.id}').value, this.value)">
                                 </td>
                                 <td style="text-align:center">
                                     <div class="flex gap-2 justify-center">
@@ -805,7 +815,7 @@ async function verRespostasQuest(qId) {
         `;
     }
 
-document.getElementById('modal-q-respostas').classList.add('open');
+    document.getElementById('modal-q-respostas').classList.add('open');
 }
 
 async function atribuirNotaManual(respId, novaNota, obsProfessor = '') {
@@ -859,7 +869,7 @@ function abrirRelatorioTrabalho() {
 
     const resps = _respostas.filter(r => r.questionario_id === _currentReportQId);
     const questoes = JSON.parse(q.questoes_json || '[]');
-    
+
     let html = `
         <html>
         <head>
@@ -889,7 +899,7 @@ function abrirRelatorioTrabalho() {
     // Estatísticas da Turma por Questão
     html += `<div class="card"><h3>Desempenho da Turma por Questão</h3><table class="table">
         <thead><tr><th>Questão</th><th>Enunciado da Pergunta</th><th>Taxa de Acerto</th></tr></thead><tbody>`;
-    
+
     questoes.forEach((quest, idx) => {
         let totalPontosObtidos = 0;
         resps.forEach(r => {
@@ -909,13 +919,13 @@ function abrirRelatorioTrabalho() {
     html += `<div class="card"><h3>Desempenho Individual por Aluno</h3><table class="table">
         <thead><tr><th>Aluno</th><th>Nota Final</th><th>Detalhes (Acertos/Erros nas Questões)</th></tr></thead><tbody>`;
 
-    resps.sort((a,b) => a.aluno_nome.localeCompare(b.aluno_nome)).forEach(r => {
+    resps.sort((a, b) => a.aluno_nome.localeCompare(b.aluno_nome)).forEach(r => {
         const mapResp = JSON.parse(r.respostas_json || '{}');
         const detalhesArray = questoes.map((quest, idx) => {
             const pct = avaliarQuestao(quest, mapResp);
             const statusColor = pct === 1 ? '#1e8e3e' : pct > 0 ? '#f5c518' : '#d93025';
             const icon = pct === 1 ? '✔' : pct > 0 ? '⚠' : '✘';
-            return `<span style="display:inline-block; margin-right:8px; font-weight: bold; color: ${statusColor}" title="Questão ${idx+1}">Q${idx+1}: ${icon}</span>`;
+            return `<span style="display:inline-block; margin-right:8px; font-weight: bold; color: ${statusColor}" title="Questão ${idx + 1}">Q${idx + 1}: ${icon}</span>`;
         });
 
         html += `<tr>
@@ -933,7 +943,7 @@ function abrirRelatorioTrabalho() {
     </body></html>`;
 
     const printWin = window.open('', '_blank');
-    if(printWin) {
+    if (printWin) {
         printWin.document.write(html);
         printWin.document.close();
     } else {
@@ -983,7 +993,7 @@ window.promptInsertVideo = promptInsertVideo;
 function verRespostasAluno(respId) {
     const r = _respostas.find(x => x.id === respId);
     if (!r) return;
-    
+
     const q = _questionarios.find(x => x.id === r.questionario_id);
     if (!q) return;
 
@@ -1015,10 +1025,10 @@ function verRespostasAluno(respId) {
         const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
         const bgColor = isManual ? 'rgba(245,197,24,0.2)' : (acertou ? 'rgba(30,142,62,0.2)' : 'rgba(217,48,37,0.2)');
         const textColor = isManual ? 'var(--gold)' : (acertou ? '#1e8e3e' : '#d93025');
-        
+
         let statusClass = isManual ? 'status-pendente' : (acertou ? 'status-correto' : 'status-incorreto');
         let statusText = isManual ? '⏳ Aguardando correção' : (acertou ? '✓ Correto' : '✗ Incorreto');
-        
+
         html += `
             <div class="card" style="margin-bottom:16px; border-left:4px solid var(--primary);">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
@@ -1057,7 +1067,7 @@ function verRespostasAluno(respId) {
             </div>
         </div>
     `;
-    
+
     // Criar modal se não existir
     let modal = document.getElementById('modal-ver-respostas-aluno');
     if (!modal) {
@@ -1069,18 +1079,18 @@ function verRespostasAluno(respId) {
     } else {
         modal.innerHTML = html;
     }
-    
+
     modal.classList.add('open');
 }
 
 async function toggleQuestionarioAtivo(id) {
     const q = _questionarios.find(x => x.id === id);
     if (!q) return;
-    
+
     q.ativo = q.ativo === '1' ? '0' : '1';
     await salvarQuestionarios();
     toast(`Trabalho ${q.ativo === '1' ? 'disponível' : 'indisponível'} agora!`, 'success');
-    
+
     const aulaId = document.getElementById('q-manager-aula-id').value;
     renderQuestionariosAdmin(aulaId);
 }
@@ -1140,20 +1150,20 @@ function imprimirProvaAluno(respId) {
             </div>
 
             ${questoes.map((quest, idx) => {
-                const respAluno = formatarResposta(quest, mapResp);
-                const acertou = verificarSeCorreto(quest, mapResp);
-                const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
+        const respAluno = formatarResposta(quest, mapResp);
+        const acertou = verificarSeCorreto(quest, mapResp);
+        const isManual = ['dissertativa', 'resposta_curta', 'estudo_caso'].includes(quest.tipo);
 
-                let feedbackHtml = '';
-                if (!isManual) {
-                    feedbackHtml = acertou 
-                        ? `<div class="feedback correto">✓ Resposta Correta (${quest.valor} pts)</div>`
-                        : `<div class="feedback errado">✗ Resposta Incorreta (Gabarito: ${formatarGabarito(quest)})</div>`;
-                } else {
-                    feedbackHtml = `<div class="feedback" style="color:#666">Aguardando correção manual/Avaliação do professor</div>`;
-                }
+        let feedbackHtml = '';
+        if (!isManual) {
+            feedbackHtml = acertou
+                ? `<div class="feedback correto">✓ Resposta Correta (${quest.valor} pts)</div>`
+                : `<div class="feedback errado">✗ Resposta Incorreta (Gabarito: ${formatarGabarito(quest)})</div>`;
+        } else {
+            feedbackHtml = `<div class="feedback" style="color:#666">Aguardando correção manual/Avaliação do professor</div>`;
+        }
 
-                return `
+        return `
                     <div class="questao">
                         <div class="enunciado">
                             <span class="q-num">${idx + 1}</span>
@@ -1166,7 +1176,7 @@ function imprimirProvaAluno(respId) {
                         ${feedbackHtml}
                     </div>
                 `;
-            }).join('')}
+    }).join('')}
 
             <div class="no-print" style="text-align:center; margin-top:30px; padding:20px;">
                 <p style="margin-bottom:15px; color:#666; font-size:0.9rem;">Salve sua prova para estudar:</p>
@@ -1231,7 +1241,7 @@ function formatarResposta(quest, mapResp) {
             const pos = parseInt(mapResp[`${quest.id}_${ii}`]);
             if (!isNaN(pos)) ordemAluno[pos] = text;
         });
-        return ordemAluno.map((txt, i) => `${i+1}º: ${txt || '???'}`).join('<br>');
+        return ordemAluno.map((txt, i) => `${i + 1}º: ${txt || '???'}`).join('<br>');
     }
     return mapResp[quest.id] || 'Nenhum texto informado';
 }
