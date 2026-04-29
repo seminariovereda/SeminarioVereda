@@ -1234,3 +1234,59 @@ canvas {
     border-radius: 4px;
     font-weight: 600;
 }
+
+/* === Modais responsivos - aumentados para listas === */
+.modal-overlay .modal {
+    max-width: 95vw !important;
+    max-height: 95vh !important;
+    width: 100% !important;
+    margin: 2vh auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* Modal de listagem de alunos (grid) */
+#page-alunos .alunos-grid-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    padding: 16px;
+    width: 100%;
+}
+
+/* Cards de aluno no grid - maiores */
+#alunos-grid .aluno-card {
+    min-height: 200px;
+    padding: 24px;
+}
+
+/* Tabelas responsivas - scroll horizontal em telas pequenas */
+.table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.table-wrap table {
+    min-width: 800px;
+    width: 100%;
+    border-collapse: collapse;
+}
+
+/* Aumentar inputs de observação no modal de respostas */
+#q-respost-lista input[type="text"] {
+    min-width: 250px !important;
+    font-size: 0.95rem !important;
+}
+
+/* Garantir que modal de visualização de respostas seja grande */
+#modal-ver-respostas-aluno .modal-content {
+    max-width: 95vw !important;
+    max-height: 95vh !important;
+    width: 100% !important;
+    margin: 2vh auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
