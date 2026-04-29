@@ -113,7 +113,6 @@ CREATE TABLE public.questionarios (
     modulo_id TEXT,
     titulo TEXT,
     descricao_html TEXT,
-    observacao TEXT, -- Nova coluna para observações gerais do questionário
     questoes_json TEXT, -- Mantido como TEXT, pois as aspas vêm encodadas neste app
     ativo TEXT,
     aula_id TEXT,

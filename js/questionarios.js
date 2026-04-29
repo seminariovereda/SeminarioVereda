@@ -135,10 +135,10 @@ function editarQuestionario(id) {
     _currentQuestionarioId = q.id;
     _currentEditorQuestoes = JSON.parse(q.questoes_json || '[]');
 
-    const f = document.getElementById('form-q-editor');
-    f.titulo.value = q.titulo || '';
-    f.observacao.value = q.observacao || '';
-    document.getElementById('q-editor-html').innerHTML = q.descricao_html || '';
+     const f = document.getElementById('form-q-editor');
+     f.titulo.value = q.titulo || '';
+     // f.observacao.value = q.observacao || ''; // REMOVED: observacao field no longer used in questionario
+     document.getElementById('q-editor-html').innerHTML = q.descricao_html || '';
 
     renderEditorQuestoes();
     document.getElementById('modal-q-editor').classList.add('open');
@@ -463,9 +463,9 @@ function abrirQuestionarioAluno(qId) {
             <div class="card" style="margin-bottom:24px; font-size:0.9rem; line-height:1.6">
                 ${q.descricao_html}
             </div>
-            ${q.observacao ? `<div class="card" style="background:rgba(124,92,252,0.15); border-left:4px solid var(--primary); margin-bottom:24px; padding:16px">
-                <strong>📝 Observação:</strong> ${q.observacao}
-            </div>` : ''}
+             // ${q.observacao ? `<div class="card" style="background:rgba(124,92,252,0.15); border-left:4px solid var(--primary); margin-bottom:24px; padding:16px">
+             //     <strong>📝 Observação:</strong> ${q.observacao}
+             // </div>` : ''}
             
             <form id="form-aluno-resposta" onsubmit="enviarRespostaAluno(event, '${q.id}')">
                 ${questoes.map((quest, idx) => {
