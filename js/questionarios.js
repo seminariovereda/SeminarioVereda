@@ -769,8 +769,8 @@ async function verRespostasQuest(qId) {
                         <tr>
                             <th>Aluno</th>
                             <th style="text-align:center">Data de Envio</th>
-                            <th style="text-align:center">Nota Atual</th>
-                            <th style="text-align:center">Ações</th>
+                            <th style="text-align:center">Nota Atual</th>`n                            <th style="text-align:center">Observação</th>
+                            <th style="text-align:center">Observação do Professor</th>`n                            <th style="text-align:center">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -780,7 +780,7 @@ async function verRespostasQuest(qId) {
                                 <td style="text-align:center" class="text-xs text-muted">${new Date(parseInt(r.data_envio)).toLocaleString()}</td>
                                 <td style="text-align:center">
                                     <div class="flex items-center justify-center gap-2">
-                                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding: 4px;" onchange="atribuirNotaManual('${r.id}', this.value, prompt('Observação para o aluno (opcional):') || '')">
+                                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding: 4px;" onchange="atribuirNotaManual('${r.id}', this.value)">
                                         ${r.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${r.observacao_professor}</div>` : ''}
                                         <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}">${r.nota}</span>
                                     </div>
@@ -1001,7 +1001,7 @@ function verRespostasAluno(respId) {
                     <div class="text-sm text-muted">Data de envio: ${new Date(parseInt(r.data_envio)).toLocaleString()}</div>
                     <div style="margin-top:10px;">
                         <span style="font-weight:600;">Nota atual: </span>
-                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding:4px; margin-left:10px;" onchange="atribuirNotaManual('${r.id}', this.value, prompt('Observação para o aluno (opcional):') || '')">
+                        <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding:4px; margin-left:10px;" onchange="atribuirNotaManual('${r.id}', this.value)">
                                         ${r.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${r.observacao_professor}</div>` : ''}
                         <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}" style="margin-left:10px;">${r.nota}</span>
                     </div>
