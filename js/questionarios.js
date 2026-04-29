@@ -1020,7 +1020,6 @@ function verRespostasAluno(respId) {
                     <div style="margin-top:10px;">
                         <span style="font-weight:600;">Nota atual: </span>
                         <input type="number" step="0.1" value="${r.nota}" style="width:70px; text-align:center; padding:4px; margin-left:10px;" onchange="atribuirNotaManual('${r.id}', this.value)">
-                                        ${r.observacao_professor ? `<div class="text-xs" style="margin-top:4px; color:var(--gold)">💡 ${r.observacao_professor}</div>` : ''}
                         <span class="badge ${parseFloat(r.nota) >= 6 ? 'badge-green' : 'badge-red'}" style="margin-left:10px;">${r.nota}</span>
                     </div>
                 </div>
